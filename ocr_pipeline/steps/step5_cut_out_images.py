@@ -7,11 +7,15 @@ from typing import Literal
 
 from PIL import Image, UnidentifiedImageError
 
+from ocr_pipeline.steps.metrics_log import (
+    append_image_cut_metrics,
+    measure_page_image_quality,
+)
 from ocr_pipeline.steps.step1_check_batch import resolve_scan_folder
 
 
 class Step5Error(Exception):
-    """Raised when figure regions cannot be cropped from master scans."""
+    """Raised when image regions cannot be cropped from master scans."""
 
 
 ImageFormat = Literal["PNG", "JPEG"]
@@ -97,7 +101,7 @@ def _load_ocr_pages(
     return sorted(result, key=_validated_page_number)
 
 
-def _load_figure_regions(
+def _load_image_regions(
     page_regions_path: Path,
     page_number: int,
 ) -> list[dict[str, object]]:
@@ -120,14 +124,33 @@ def _load_figure_regions(
             f"Page {page_number:05d} OCR output has no regions list."
         )
     figures: list[dict[str, object]] = []
+    tables: list[dict[str, object]] = []
+    graphic_headers: list[dict[str, object]] = []
     for index, region in enumerate(regions):
         if not isinstance(region, dict):
             raise Step5Error(
                 f"Page {page_number:05d} region {index} is invalid."
             )
-        if region.get("type") == "figure":
+        region_type = region.get("type")
+        if region_type == "figure":
             figures.append(region)
-    return figures
+        elif region_type == "table":
+            tables.append(region)
+        elif (
+            region_type == "page_header"
+            and isinstance(region.get("text"), str)
+            and not region["text"].strip()
+        ):
+            graphic_headers.append(region)
+    return figures + tables + graphic_headers
+
+
+def _has_visible_content(image: Image.Image) -> bool:
+    grayscale = image.convert("L")
+    histogram = grayscale.histogram()
+    dark_pixels = sum(histogram[:200])
+    minimum_dark_pixels = max(10, int(grayscale.width * grayscale.height * 0.01))
+    return dark_pixels >= minimum_dark_pixels
 
 
 def _crop_bounds(
@@ -149,13 +172,13 @@ def _crop_bounds(
         )
     ):
         raise Step5Error(
-            f"Page {page_number:05d} figure region {region_index} needs a "
+            f"Page {page_number:05d} image region {region_index} needs a "
             "normalized bbox with four values in 0..1."
         )
     x0, y0, x1, y1 = bbox
     if x0 >= x1 or y0 >= y1:
         raise Step5Error(
-            f"Page {page_number:05d} figure region {region_index} has "
+            f"Page {page_number:05d} image region {region_index} has "
             "non-positive bbox dimensions."
         )
     left = max(0, min(image_width, math.floor(x0 * image_width)))
@@ -164,7 +187,7 @@ def _crop_bounds(
     bottom = max(0, min(image_height, math.ceil(y1 * image_height)))
     if left >= right or top >= bottom:
         raise Step5Error(
-            f"Page {page_number:05d} figure region {region_index} produces "
+            f"Page {page_number:05d} image region {region_index} produces "
             "an empty crop."
         )
     return left, top, right, bottom
@@ -178,10 +201,11 @@ def _save_crop(
     region_index: int,
     image_kind: object,
     jpeg_quality: int,
-) -> ImageFormat:
+    require_visible_content: bool = False,
+) -> ImageFormat | None:
     if image_kind not in (None, "drawing", "photo"):
         raise Step5Error(
-            f"Page {page_number:05d} figure region {region_index} has an "
+            f"Page {page_number:05d} image region {region_index} has an "
             "unsupported image_kind."
         )
     image_format: ImageFormat = "JPEG" if image_kind == "photo" else "PNG"
@@ -197,6 +221,8 @@ def _save_crop(
                     region_index,
                 )
             )
+            if require_visible_content and not _has_visible_content(crop):
+                return None
             if image_format == "JPEG":
                 crop.convert("RGB").save(
                     output_path,
@@ -217,8 +243,9 @@ def cut_out_document_images(
     ocr_output_folder: Path | None = None,
     output_folder: Path | None = None,
     jpeg_quality: int = 95,
+    metrics_log_path: Path | None = None,
 ) -> CutOutReport:
-    """Cut each figure region from its original TIFF page."""
+    """Cut figures, tables, and graphic-only headers from original TIFFs."""
     if not DOCUMENT_ID_PATTERN.fullmatch(document_id):
         raise Step5Error(f"Invalid document ID: {document_id}")
     if not 1 <= jpeg_quality <= 100:
@@ -246,6 +273,8 @@ def cut_out_document_images(
     images_folder.mkdir(parents=True, exist_ok=True)
     cut_images: list[CutOutImage] = []
     errors: list[str] = []
+    image_metric_rows: list[dict[str, object]] = []
+    measured_pages: set[int] = set()
 
     for page in pages:
         page_number = _validated_page_number(page)
@@ -268,20 +297,33 @@ def cut_out_document_images(
         if not master_path.is_file():
             errors.append(f"Page {page_number:05d} source TIFF is missing.")
             continue
+        if page_number not in measured_pages:
+            try:
+                quality = measure_page_image_quality(master_path)
+                image_metric_rows.append(
+                    {
+                        "document_name": document_id,
+                        "page_number": page_number,
+                        **quality,
+                    }
+                )
+                measured_pages.add(page_number)
+            except ValueError as exc:
+                errors.append(str(exc))
         if page.get("status") in {"blank", "failed"}:
             continue
 
         page_regions_path = pages_folder / f"page-{page_number:05d}.json"
         try:
-            figure_regions = _load_figure_regions(
+            image_regions = _load_image_regions(
                 page_regions_path,
                 page_number,
             )
-            for order, region in enumerate(figure_regions, start=1):
+            for order, region in enumerate(image_regions, start=1):
                 image_kind = region.get("image_kind")
                 if image_kind not in {None, "drawing", "photo"}:
                     raise Step5Error(
-                        f"Page {page_number:05d} figure region {order} has "
+                        f"Page {page_number:05d} image region {order} has "
                         "an unsupported image_kind."
                     )
                 normalized_image_kind: Literal["drawing", "photo"] | None
@@ -304,7 +346,10 @@ def cut_out_document_images(
                     order,
                     normalized_image_kind,
                     jpeg_quality,
+                    require_visible_content=region.get("type") == "page_header",
                 )
+                if image_format is None:
+                    continue
                 cut_images.append(
                     CutOutImage(
                         page_number=page_number,
@@ -338,6 +383,13 @@ def cut_out_document_images(
                 and existing_file.name not in expected_files
             ):
                 existing_file.unlink()
+    log_path = (
+        Path(metrics_log_path).resolve()
+        if metrics_log_path is not None
+        else batch_root / "work" / "logs" / "image_cut_metrics.csv"
+    )
+    if image_metric_rows:
+        append_image_cut_metrics(log_path, image_metric_rows)
     return report
 
 

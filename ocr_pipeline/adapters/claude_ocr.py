@@ -16,6 +16,7 @@ class ClaudeOCRAdapter:
     """Transcribe a page using Anthropic's Messages API."""
 
     model_name = "Claude API OCR"
+    provider_name = "Claude"
 
     def __init__(
         self, language: str = "vi", model: str = "claude-sonnet-4-5"
@@ -41,7 +42,7 @@ class ClaudeOCRAdapter:
         self.configuration = {"claude_model": model}
 
     def recognize(self, image_path: Path) -> tuple[PageOCRContent, object]:
-        image_data = base64.b64encode(page_png(image_path, "Claude")).decode("ascii")
+        image_data = base64.b64encode(page_png(image_path, self.provider_name)).decode("ascii")
         try:
             response = self._client.messages.create(
                 model=self.model_version,
@@ -64,21 +65,26 @@ class ClaudeOCRAdapter:
         except self._api_error as exc:
             code = getattr(exc, "status_code", None)
             suffix = f" (status {code})" if type(code) is int else ""
-            raise Step4Error(f"Claude OCR request failed{suffix}: {type(exc).__name__}") from exc
+            raise Step4Error(
+                f"{self.provider_name} OCR request failed{suffix}: {type(exc).__name__}"
+            ) from exc
         raw = response.model_dump(mode="json", exclude_none=True)
+        return self._parse_response(raw), raw
+
+    def _parse_response(self, raw: dict[str, object]) -> PageOCRContent:
         if raw.get("stop_reason") != "end_turn":
-            raise Step4Error("Claude OCR response was incomplete or refused.", raw)
+            raise Step4Error(f"{self.provider_name} OCR response was incomplete or refused.", raw)
         blocks = raw.get("content")
         if not isinstance(blocks, list):
-            raise Step4Error("Claude OCR response contains no text.", raw)
+            raise Step4Error(f"{self.provider_name} OCR response contains no text.", raw)
         text = "".join(
             block["text"] for block in blocks
             if isinstance(block, dict) and block.get("type") == "text"
             and isinstance(block.get("text"), str)
         ).strip()
         if not text:
-            raise Step4Error("Claude OCR response contains no text.", raw)
-        return PageOCRContent(markdown=text, regions=[]), raw
+            raise Step4Error(f"{self.provider_name} OCR response contains no text.", raw)
+        return PageOCRContent(markdown=text, regions=[])
 
     @staticmethod
     def token_usage(raw: object) -> dict[str, int | None] | None:

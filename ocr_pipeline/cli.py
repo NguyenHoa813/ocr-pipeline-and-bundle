@@ -26,6 +26,7 @@ from ocr_pipeline.steps.step3_flag_blank_pages import (
     flag_document_blank_pages,
     write_blank_page_report,
 )
+from ocr_pipeline.steps.metrics_log import append_ocr_metrics
 from ocr_pipeline.steps.step4_ocr_pages import (
     Step4Error,
     load_ocr_adapter,
@@ -209,6 +210,11 @@ def build_parser() -> argparse.ArgumentParser:
         default="claude-sonnet-4-5",
         help="Claude vision model ID, used only with --model claude.",
     )
+    ocr.add_argument(
+        "--deepseek-model",
+        default="deepseek-flash",
+        help="DeepSeek vision model ID, used only with --model deepseek.",
+    )
     ocr.add_argument("--split-report", type=Path)
     ocr.add_argument("--check-report", type=Path)
     ocr.add_argument("--blank-report", type=Path)
@@ -256,7 +262,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     cut = commands.add_parser(
         "cut-out-images",
-        help="Crop figure regions from original TIFF pages.",
+        help="Crop figures, tables, and graphic-only headers from TIFF pages.",
     )
     cut.add_argument(
         "--batch",
@@ -285,7 +291,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--jpeg-quality",
         type=int,
         default=95,
-        help="JPEG quality for figure regions marked photo (1-100; default 95).",
+        help="JPEG quality for photo regions (1-100; default 95).",
     )
 
     assemble = commands.add_parser(
@@ -605,7 +611,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             batch_root = args.batch.resolve()
             scan_folder = resolve_scan_folder(batch_root)
-            external_model = args.model in {"gemini", "openai", "claude"}
+            external_model = args.model in {"gemini", "openai", "claude", "deepseek"}
             default_step4 = (
                 f"step-4-ocr-{args.model}" if external_model else "step-4-ocr"
             )
@@ -639,9 +645,10 @@ def main(argv: list[str] | None = None) -> int:
             )
             step4_logger.addHandler(file_handler)
             file_logger.addHandler(file_handler)
-            provider = {"gemini": "Gemini", "openai": "OpenAI", "claude": "Claude"}.get(
-                args.model, args.model
-            )
+            provider = {
+                "gemini": "Gemini", "openai": "OpenAI", "claude": "Claude",
+                "deepseek": "DeepSeek",
+            }.get(args.model, args.model)
             file_logger.info("Starting %s OCR run: %s", provider, run_id)
             options = {"language": args.language}
             if args.model == "gemini":
@@ -651,8 +658,11 @@ def main(argv: list[str] | None = None) -> int:
                 options["model"] = args.openai_model
             elif args.model == "claude":
                 options["model"] = args.claude_model
+            elif args.model == "deepseek":
+                options["model"] = args.deepseek_model
             adapter = load_ocr_adapter(args.model, **options)
             file_logger.info("Model: %s; version: %s", adapter.model_name, adapter.model_version)
+            metrics_log_path = batch_root / "work" / "logs" / "ocr_metrics.csv"
             report, normalized, raw = run_document_ocr(
                 batch_root,
                 args.document_id,
@@ -661,7 +671,14 @@ def main(argv: list[str] | None = None) -> int:
                 args.check_report,
                 args.blank_report,
             )
-            write_document_ocr(report, normalized, raw, output_folder)
+            write_document_ocr(
+                report,
+                normalized,
+                raw,
+                output_folder,
+                tool_name=args.model,
+                metrics_log_path=metrics_log_path,
+            )
             summary = (
                 f"OCR {report.status} for {args.document_id} with {report.model}; "
                 f"{len(report.pages)} page(s)."
@@ -674,6 +691,7 @@ def main(argv: list[str] | None = None) -> int:
                 report.token_usage if report.token_usage is not None else "not reported",
             )
             file_logger.info("Cost: %s", report.cost)
+            file_logger.info("OCR metrics: %s", metrics_log_path)
         except (Step4Error, OSError) as exc:
             if file_handler is not None:
                 try:
@@ -682,6 +700,28 @@ def main(argv: list[str] | None = None) -> int:
                     file_logger.info("Token usage: not available; cost: not reported")
                 except OSError as log_exc:
                     print(f"ERROR: {log_exc}", file=sys.stderr)
+            try:
+                metrics_log_path = args.batch.resolve() / "work" / "logs" / "ocr_metrics.csv"
+                append_ocr_metrics(
+                    metrics_log_path,
+                    [
+                        {
+                            "tool_name": getattr(args, "model", ""),
+                            "tool_type": None,
+                            "model_version": "",
+                            "language": getattr(args, "language", ""),
+                            "wer": None,
+                            "processing_time": round(time.perf_counter() - started, 3),
+                            "processing_speed": None,
+                            "energy_consumption_kwh": None,
+                            "cost_per_1000_words": None,
+                            "status": "failed",
+                            "failure_reason": str(exc),
+                        }
+                    ],
+                )
+            except OSError:
+                pass
             print(f"ERROR: {exc}", file=sys.stderr)
             _record_failed_run(args, run_id, "step-4")
             return 2
@@ -722,6 +762,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Cost: {report.cost}")
         if log_path is not None:
             print(f"Log: {log_path}")
+        print(f"OCR metrics: {metrics_log_path}")
         return 0 if report.status == "pass" else 1
 
     if args.command == "spellcheck-document":
@@ -823,6 +864,7 @@ def main(argv: list[str] | None = None) -> int:
             f"{len(report.errors)} error(s)."
         )
         print(f"Output: {output_folder}")
+        print(f"Image-cut metrics: {batch_root / 'work' / 'logs' / 'image_cut_metrics.csv'}")
         return 0 if report.status == "pass" else 1
 
     if args.command == "assemble-document":

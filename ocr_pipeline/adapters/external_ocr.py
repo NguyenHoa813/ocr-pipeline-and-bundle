@@ -33,6 +33,9 @@ def transcription_prompt(language: str) -> str:
         "Transcribe all visible text on this document page in reading order. "
         f"The expected language is {language}. Preserve the original script, "
         "Traditional Chinese characters, spelling, punctuation and line breaks. "
+        "Use Markdown for visually evident titles, section headings and labels; "
+        "preserve ordinary text and escape literal Markdown characters. "
+        "Do not invent sections, separators, diagrams or footnotes. "
         "Do not translate, correct, guess missing text, add commentary or "
         "describe images. Return only the transcription."
     )

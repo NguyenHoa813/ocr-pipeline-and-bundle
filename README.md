@@ -10,6 +10,35 @@ from an earlier step and can be rerun independently.
 - Install runtime dependencies with `python -m pip install -e .`
 - Export the shared box spreadsheet as a UTF-8 CSV with a `box_code` column
 
+## Compare OCR Markdown with W-NLD
+
+Compare one UTF-8 ground-truth Markdown file against one OCR Markdown file:
+
+```powershell
+python -m ocr_pipeline.wnld ".\ground-truth.md" ".\ocr-output.md" --tokens
+```
+
+The JSON output gives token counts, edit distance, `wnld` (lower is better),
+and `wnls` (1 - W-NLD). Omit `--tokens` to exclude the token streams. Two empty
+streams have W-NLD 0; one empty stream has W-NLD 1. Missing or unreadable files
+produce an error and exit code 2.
+
+The serializer uses CommonMark plus pipe tables: headings, paragraphs, lists,
+quotes, code blocks, table rows and cells receive boundary tags. Both table
+header and body rows receive `[ROW]` tags. Text is lowercased and split with
+`\b\w+\b|[^\w\s]`; punctuation is retained, emphasis is ignored, and inline
+code and image alt text are treated as lexical text. Link destinations, HTML
+tags, HTML blocks, thematic breaks, and code fence language are not scored.
+For lists, tight items omit paragraph tags, while loose item paragraphs retain
+them; quotes contain their parsed block tags. This explicitly defines constructs
+not fully specified by the reference and follows the table serialization rule
+rather than its example parser, which does not enable tables.
+
+The denominator is the larger token count, not the reference count. For
+example, `Total invoice amount` versus `Total invoce amout` has 2 edits over
+5 tokens (including `[P]` and `[/P]`), so W-NLD = 0.4. Runtime is
+O(n*m), with O(min(n,m)) distance memory; large documents can take time.
+
 ## Batch folder layout
 
 ```powershell
@@ -197,6 +226,19 @@ discarded so it cannot override VietOCR's text. Figure, table, formula, stamp,
 header, footer, and page-number regions are kept for downstream steps. Raw
 responses from both OCR and layout passes remain local.
 
+For each page Step 4 writes `pages\page-00001.md` and `pages\page-00001.txt`,
+with their paths in the report and page JSON. Markdown headings are inferred
+conservatively from layout labels and centered uppercase lines; short labels
+may be emphasized. Inference is not guaranteed, and does not invent diagrams,
+footnotes, separators, or missing text. TXT contains the original local OCR
+transcription; for Markdown returned by other adapters, Markdown is converted
+to plain text. Blank and failed pages have empty TXT files. These are original
+OCR outputs, not the corrected Markdown produced by Step 4.1.
+Step 4.1 copies the original TXT alongside its corrected Markdown; it does not
+apply spell checking to that TXT.
+External vision adapters are also prompted to mark visually evident structure;
+their interpretation remains dependent on the provider.
+
 Step 4 logs each page's status and elapsed time as it completes. The same
 `duration_seconds` value is stored per page in `ocr-report.json`, including
 failed pages; blank pages record the time spent handling the skip.
@@ -338,6 +380,45 @@ thinking tokens are a breakdown of output, not extra tokens to add. If any
 required count is absent, the derived total is `null`. Failed requests may
 incur unreported charges. Token counts are not a cost estimate.
 
+### DeepSeek API OCR (optional)
+
+DeepSeek's image-capable `deepseek-flash` model is accessed through its
+Messages API, using DeepSeek's endpoint and `DEEPSEEK_API_KEY`.
+This is not the self-hosted DeepSeek-OCR model. Model
+availability depends on your account.
+
+Install the extra and test a text-only request in PowerShell:
+
+```powershell
+python -m pip install -e ".[deepseek]"
+$env:DEEPSEEK_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'DeepSeek API key' -AsSecureString)).Password
+python -c "import os,httpx; r=httpx.post('https://api.deepseek.com/anthropic/v1/messages', headers={'x-api-key':os.environ['DEEPSEEK_API_KEY'],'anthropic-version':'2023-06-01'}, json={'model':'deepseek-flash','max_tokens':64,'messages':[{'role':'user','content':'Reply exactly: DEEPSEEK_OK'}]}, timeout=120, follow_redirects=False); r.raise_for_status(); d=r.json(); print('Stop reason:',d.get('stop_reason')); print('Response:', ' '.join(b['text'] for b in d.get('content',[]) if b.get('type')=='text')); print('Usage:',d.get('usage'))"
+```
+
+This checks text generation only, not image OCR. To OCR a document:
+
+```powershell
+python -m ocr_pipeline ocr-document `
+  --batch "F:\ocr\batch01" `
+  --document-id "B0012-01-01" `
+  --model deepseek `
+  --deepseek-model "deepseek-flash" `
+  --language "vi+zh-Hant" `
+  --run-id "deepseek-comparison"
+```
+
+Each non-blank page is sent to DeepSeek as an in-memory PNG and may incur
+charges. Review its data policies before sending documents. The original TIFF
+is unchanged; the output is text only, without bounding boxes or guaranteed
+accuracy. Incomplete, refused, or empty responses fail the page.
+
+Results and `ocr-<run-id>.log` are separate under
+`<batch>\work\step-4-ocr-deepseek\<document-id>`. Pass that directory as
+`--ocr-output` to later steps. Token totals include reported input, cache
+creation, cache read and output counts; if any required count is absent,
+the derived total is `null`. Monetary cost is `not_reported` unless an
+adapter can provide it; failed requests can also incur unreported charges.
+
 VietOCR's `vgg_transformer.pth` weights are downloaded on first use into
 `<project>\cache\vietocr`; PaddleOCR layout weights go into
 `<project>\cache\paddlex`. Tesseract 5 and its `vie` and `chi_tra` language
@@ -459,9 +540,13 @@ context, and visual evidence are unavailable in the current Step 4 contract;
 they are not fabricated or inferred from TIFFs. The OCR page JSON is copied
 byte-for-byte into the Step 4.1 output, preserving layout metadata.
 
-## Step 5: cut out figures
+## Step 5: cut out figures and image regions
 
-After Step 4 succeeds, cut each `figure` region from its original TIFF page:
+After Step 4 succeeds, cut `figure` and `table` regions from their original
+TIFF pages. Empty-text `page_header` regions are also considered, but are
+cropped only when the source pixels contain visible content; this captures
+small diagrams that layout models sometimes classify as headers without
+creating blank header crops:
 
 ```powershell
 python -m ocr_pipeline cut-out-images `
@@ -477,9 +562,10 @@ or JPEG quality.
 
 Bounding boxes are normalized to the original page dimensions. Step 5 uses the
 original TIFF for crops, keeps the full pixel resolution within each region,
-and does not save bbox coordinates in the Step 5 report. Figure order follows
-the Step 4 region order. Files are named `images/p<page>-<order>.<ext>`, for
-example `images/p007-1.png`.
+and does not save bbox coordinates in the Step 5 report. Figure crops retain
+their Step 4 order and precede additional table and graphic-header crops, so
+existing figure references remain stable. Files are named
+`images/p<page>-<order>.<ext>`, for example `images/p007-1.png`.
 
 If Step 4 provides `image_kind: "drawing"`, output is PNG; if it provides
 `image_kind: "photo"`, output is JPEG (default quality 95). If the model omits
@@ -488,8 +574,55 @@ rather than guessing. Cropping uses Pillow directly against the source TIFF at
 its original pixel dimensions; no resize, perspective correction, or write to
 the TIFF is performed. Invalid or out-of-page coordinates are reported as
 failures, not clipped or guessed. Crops and their report do not retain region
-bounding boxes. Blank pages do not produce figures. A failed Step 4 document
+bounding boxes. Blank pages do not produce crops. A failed Step 4 document
 must be rerun before Step 5.
+
+### Reproduce the 40-page VietOCR test
+
+This run used pages 1-40 from `10_11_2026_Hoa`. For a single book, stage the
+TIFFs using the required batch layout and a box-list CSV. If repeating the
+commands, replace the `20261126` suffix with a unique batch name:
+
+```powershell
+$source = (Resolve-Path .\10_11_2026_Hoa).Path
+$batch = Join-Path $source "work\test-vietocr-1-40-20261126"
+if (Test-Path $batch) { throw "Choose a new test batch path; this one exists." }
+$rawUnit = Join-Path $batch "raw\B0001\01"
+New-Item -ItemType Directory -Force $rawUnit | Out-Null
+$pages = Get-ChildItem $source -File -Filter "B0001-01-*.tif" |
+  Where-Object {
+    if ($_.Name -match "B0001-01-(\d{5})\.tif$") {
+      [int]$matches[1] -ge 1 -and [int]$matches[1] -le 40
+    } else {
+      $false
+    }
+  } |
+  Sort-Object Name
+if ($pages.Count -ne 40) { throw "Expected 40 scan files." }
+Copy-Item -LiteralPath $pages.FullName -Destination $rawUnit
+Set-Content -Path (Join-Path $batch "box_list.csv") `
+  -Value @("box_code", "B0001") -Encoding utf8
+
+$runId = "vietocr-pages-1-40"
+.\.venv\Scripts\python.exe -m ocr_pipeline check-batch `
+  --batch $batch --kind book --run-id $runId
+.\.venv\Scripts\python.exe -m ocr_pipeline split-documents `
+  --batch $batch --run-id $runId
+.\.venv\Scripts\python.exe -m ocr_pipeline flag-blank-pages `
+  --batch $batch --document-id "B0001-01-01" `
+  --dark-pixel-share-threshold 0.01 --run-id $runId
+.\.venv\Scripts\python.exe -m ocr_pipeline ocr-document `
+  --batch $batch --document-id "B0001-01-01" `
+  --model vietocr --language "vi+zh-Hant" --run-id $runId
+.\.venv\Scripts\python.exe -m ocr_pipeline cut-out-images `
+  --batch $batch --document-id "B0001-01-01" --run-id $runId
+```
+
+`0.01` was selected for this scan after checking the measured dark-pixel
+shares; calibrate the threshold again for other scans. VietOCR 0.3.13 handled
+Vietnamese text, Tesseract 5.5.3 handled Traditional Chinese, and PaddleOCR
+PP-StructureV3 supplied layout. This run completed with 34 OCR-success pages,
+6 blank pages, and 15 image crops without errors.
 
 ## Step 6: assemble the final document bundle
 

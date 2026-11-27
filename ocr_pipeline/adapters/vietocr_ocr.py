@@ -395,13 +395,12 @@ class VietOCRAdapter:
                 "lines": raw_lines,
                 "tesseract_response": data,
             }
+            text = markdown_from_paragraphs(paragraphs, self.language)
             return (
                 PageOCRContent(
-                    markdown=markdown_from_paragraphs(
-                        paragraphs,
-                        self.language,
-                    ),
+                    markdown=text,
                     regions=regions,
+                    plain_text=text,
                 ),
                 raw_response,
             )

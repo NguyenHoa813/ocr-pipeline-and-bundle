@@ -167,7 +167,7 @@ def spellcheck_document(
     except SpellDetectionError as exc:
         raise Step41Error(str(exc)) from exc
     detector = SpellDetector(dictionary_words, domain_terms, context_phrases)
-    corrected_pages: list[tuple[str, str, bytes]] = []
+    corrected_pages: list[tuple[str, str, bytes, tuple[str, bytes] | None]] = []
     log_records: list[dict[str, object]] = []
     page_records: list[dict[str, object]] = []
     source_page_hashes: dict[str, str] = {}
@@ -208,8 +208,17 @@ def spellcheck_document(
         else:
             corrected_text = source_text
             decisions = []
+        text_copy = None
+        text_file = page.get("text_file")
+        if text_file is not None:
+            if not isinstance(text_file, str) or Path(text_file).suffix.lower() != ".txt":
+                raise Step41Error(f"Page {page_number:05d} has an invalid text path.")
+            text_path = _contained_file(
+                source_folder, text_file, f"Page {page_number:05d} OCR text"
+            )
+            text_copy = (text_file, text_path.read_bytes())
         corrected_pages.append(
-            (page["markdown_file"], corrected_text, page_json_path.read_bytes())
+            (page["markdown_file"], corrected_text, page_json_path.read_bytes(), text_copy)
         )
         automatic_corrections += sum(
             decision.action == ACTION_AUTO_CORRECT for decision in decisions
@@ -258,7 +267,7 @@ def spellcheck_document(
                 "language-specific candidates cannot be generated."
             )
     target_folder.mkdir(parents=True, exist_ok=True)
-    for relative_markdown, corrected_text, page_json in corrected_pages:
+    for relative_markdown, corrected_text, page_json, text_copy in corrected_pages:
         markdown_target = (target_folder / relative_markdown).resolve()
         json_target = markdown_target.with_suffix(".json")
         if not markdown_target.is_relative_to(target_folder):
@@ -268,6 +277,13 @@ def spellcheck_document(
         markdown_target.parent.mkdir(parents=True, exist_ok=True)
         markdown_target.write_text(corrected_text, encoding="utf-8")
         json_target.write_bytes(page_json)
+        if text_copy is not None:
+            relative_text, text_bytes = text_copy
+            text_target = (target_folder / relative_text).resolve()
+            if not text_target.is_relative_to(target_folder):
+                raise Step41Error(f"Page text output escapes Step 4.1 folder: {relative_text}")
+            text_target.parent.mkdir(parents=True, exist_ok=True)
+            text_target.write_bytes(text_bytes)
 
     log_path = target_folder / "correction-log.jsonl"
     log_path.write_text(
@@ -278,7 +294,7 @@ def spellcheck_document(
         encoding="utf-8",
     )
     output_page_hashes: dict[str, str] = {}
-    for relative_markdown, _, _ in corrected_pages:
+    for relative_markdown, _, _, _ in corrected_pages:
         markdown_target = (target_folder / relative_markdown).resolve()
         output_page_hashes[relative_markdown] = _sha256(markdown_target)
     result: dict[str, object] = {

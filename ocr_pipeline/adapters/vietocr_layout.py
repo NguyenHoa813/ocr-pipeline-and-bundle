@@ -126,6 +126,7 @@ def merge_text_and_layout(
     return PageOCRContent(
         markdown=text_content.markdown,
         regions=[*text_regions, *grouped_regions, *other_regions, *figure_regions],
+        plain_text=text_content.plain_text,
     )
 
 

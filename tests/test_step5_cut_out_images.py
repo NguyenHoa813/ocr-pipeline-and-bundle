@@ -63,6 +63,8 @@ class Step5Tests(unittest.TestCase):
         image = Image.new("RGB", (200, 100), "white")
         draw = ImageDraw.Draw(image)
         draw.rectangle((50, 25, 149, 74), fill="red")
+        for y in (5, 9, 13, 17, 21, 25):
+            draw.line((5, y, 35, y), fill="black", width=2)
         image.save(self.raw_unit / f"B0012-01-{page:05d}.tif")
 
     def _write_page_ocr(
@@ -132,6 +134,52 @@ class Step5Tests(unittest.TestCase):
             hashlib.sha256(source_path.read_bytes()).digest(),
             original_digest,
         )
+
+    def test_crops_tables_and_nonblank_textless_headers_only(self) -> None:
+        self._write_page_ocr(
+            7,
+            [
+                {
+                    "type": "figure",
+                    "text": "diagram",
+                    "bbox": [0.25, 0.25, 0.75, 0.75],
+                },
+                {
+                    "type": "table",
+                    "text": "diagram recognized as a table",
+                    "bbox": [0.25, 0.25, 0.75, 0.75],
+                },
+                {
+                    "type": "page_header",
+                    "text": "",
+                    "bbox": [0.0, 0.0, 0.2, 0.3],
+                },
+                {
+                    "type": "page_header",
+                    "text": "",
+                    "bbox": [0.8, 0.7, 1.0, 1.0],
+                },
+                {
+                    "type": "page_header",
+                    "text": "running text",
+                    "bbox": [0.0, 0.0, 0.2, 0.3],
+                },
+            ],
+        )
+
+        report = cut_out_document_images(self.batch, "B0012-01-01")
+
+        self.assertEqual(report.status, "pass")
+        self.assertEqual(
+            [image.file for image in report.images],
+            [
+                "images/p007-1.png",
+                "images/p007-2.png",
+                "images/p007-3.png",
+            ],
+        )
+        with Image.open(self.output_folder / "images" / "p007-3.png") as image:
+            self.assertEqual(image.size, (40, 30))
 
     def test_missing_bbox_fails_instead_of_guessing_crop(self) -> None:
         self._write_page_ocr(

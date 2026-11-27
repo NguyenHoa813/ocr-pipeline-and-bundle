@@ -1,6 +1,7 @@
 import json
 import io
 import base64
+import importlib.util
 import sys
 import unittest
 from pathlib import Path
@@ -17,6 +18,7 @@ from ocr_pipeline.adapters.tesseract_ocr import (
 from ocr_pipeline.adapters.gemini_ocr import GeminiOCRAdapter
 from ocr_pipeline.adapters.openai_ocr import OpenAIOCRAdapter
 from ocr_pipeline.adapters.claude_ocr import ClaudeOCRAdapter
+from ocr_pipeline.adapters.deepseek_ocr import DeepSeekOCRAdapter
 from ocr_pipeline.adapters.vietocr_ocr import (
     VietOCRAdapter,
     _line_boxes,
@@ -29,6 +31,102 @@ from ocr_pipeline.steps.step4_ocr_pages import (
 
 
 class AlternativeOCRAdapterTests(unittest.TestCase):
+    def test_deepseek_needs_environment_key(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            with self.assertRaisesRegex(Step4Error, "DEEPSEEK_API_KEY"):
+                DeepSeekOCRAdapter()
+
+    @unittest.skipUnless(importlib.util.find_spec("httpx"), "httpx is not installed")
+    def test_deepseek_messages_request_and_usage(self) -> None:
+        import httpx
+
+        calls = []
+
+        def respond(request: httpx.Request) -> httpx.Response:
+            calls.append(request)
+            return httpx.Response(200, json={
+                "id": "test", "type": "message", "role": "assistant",
+                "model": "deepseek-flash", "stop_reason": "end_turn",
+                "content": [{"type": "text", "text": "乾。元亨利貞。"}],
+                "usage": {
+                    "input_tokens": 400, "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 10, "output_tokens": 25,
+                },
+            })
+
+        client = httpx.Client(transport=httpx.MockTransport(respond), follow_redirects=False)
+        with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "test-key"}):
+            with patch("httpx.Client", return_value=client) as factory:
+                adapter = DeepSeekOCRAdapter(language="vi+zh-Hant")
+            factory.assert_called_once_with(timeout=600.0, follow_redirects=False)
+            with TemporaryDirectory() as temp_dir:
+                page = Path(temp_dir) / "page.tif"
+                Image.new("RGB", (10, 10), "white").save(page)
+                original = page.read_bytes()
+                content, raw = adapter.recognize(page)
+                self.assertEqual(page.read_bytes(), original)
+        self.assertEqual(content.markdown, "乾。元亨利貞。")
+        self.assertEqual(content.regions, [])
+        self.assertEqual(str(calls[0].url), "https://api.deepseek.com/anthropic/v1/messages")
+        self.assertEqual(calls[0].headers["x-api-key"], "test-key")
+        request = json.loads(calls[0].content)
+        self.assertEqual(request["model"], "deepseek-flash")
+        image = request["messages"][0]["content"][0]
+        self.assertEqual(image["source"]["media_type"], "image/png")
+        self.assertEqual(
+            Image.open(io.BytesIO(base64.b64decode(image["source"]["data"]))).size,
+            (10, 10),
+        )
+        self.assertEqual(adapter.token_usage(raw), {
+            "prompt_tokens": 410, "output_tokens": 25, "thoughts_tokens": None,
+            "cached_tokens": 10, "total_tokens": 435,
+        })
+
+    def test_deepseek_rejects_incomplete_response_with_usage(self) -> None:
+        adapter = DeepSeekOCRAdapter.__new__(DeepSeekOCRAdapter)
+        adapter.language = "vi"
+        adapter.model_version = "deepseek-flash"
+        adapter._http_error = RuntimeError
+        adapter._api_key = "test-key"
+        raw = {
+            "stop_reason": "max_tokens", "content": [{"type": "text", "text": "partial"}],
+            "usage": {"input_tokens": 10, "output_tokens": 20},
+        }
+        adapter._client = SimpleNamespace(post=lambda url, **kwargs: SimpleNamespace(
+            raise_for_status=lambda: None, json=lambda: raw
+        ))
+        with TemporaryDirectory() as temp_dir:
+            page = Path(temp_dir) / "page.tif"
+            Image.new("RGB", (10, 10)).save(page)
+            with self.assertRaisesRegex(Step4Error, "DeepSeek OCR response") as caught:
+                adapter.recognize(page)
+        usage = adapter.token_usage(caught.exception.raw_response)
+        assert usage is not None
+        self.assertEqual(usage["output_tokens"], 20)
+        self.assertIsNone(usage["total_tokens"])
+
+    @unittest.skipUnless(importlib.util.find_spec("httpx"), "httpx is not installed")
+    def test_deepseek_reports_http_error_without_key_or_redirect(self) -> None:
+        import httpx
+
+        calls = []
+
+        def respond(request: httpx.Request) -> httpx.Response:
+            calls.append(request)
+            return httpx.Response(302, headers={"location": "https://example.com/"})
+
+        client = httpx.Client(transport=httpx.MockTransport(respond), follow_redirects=False)
+        with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "test-key"}):
+            with patch("httpx.Client", return_value=client):
+                adapter = DeepSeekOCRAdapter()
+            with TemporaryDirectory() as temp_dir:
+                page = Path(temp_dir) / "page.tif"
+                Image.new("RGB", (10, 10)).save(page)
+                with self.assertRaisesRegex(Step4Error, "status 302") as caught:
+                    adapter.recognize(page)
+        self.assertNotIn("test-key", str(caught.exception))
+        self.assertEqual(len(calls), 1)
+
     def test_claude_transcribes_page_and_reports_token_usage(self) -> None:
         raw = {
             "stop_reason": "end_turn",

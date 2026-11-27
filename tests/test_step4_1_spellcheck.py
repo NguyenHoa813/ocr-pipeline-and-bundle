@@ -157,6 +157,24 @@ class Step41Tests(unittest.TestCase):
         self.assertEqual(decisions["AUTO_CORRECT"], 0)
         self.assertEqual(decisions["KEEP_ORIGINAL"], 1)
 
+    def test_original_plain_text_is_copied_without_correction(self) -> None:
+        report_path = self.source / "ocr-report.json"
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        report["pages"][0]["text_file"] = "pages/page-00001.txt"
+        self._write_json(report_path, report)
+        original = "This is an exampel."
+        (self.pages / "page-00001.txt").write_text(original, encoding="utf-8")
+
+        self._run()
+
+        self.assertEqual(
+            (self.output / "pages" / "page-00001.txt").read_text(encoding="utf-8"),
+            original,
+        )
+        self.assertEqual(
+            (self.output / "pages" / "page-00001.md").read_text(encoding="utf-8"),
+            "This is an example.",
+        )
     def test_nfc_analysis_preserves_unchanged_source_codepoints(self) -> None:
         original = "cafe\u0301 is an exampel."
         self.markdown.write_text(original, encoding="utf-8")

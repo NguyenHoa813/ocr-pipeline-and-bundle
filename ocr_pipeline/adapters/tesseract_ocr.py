@@ -173,10 +173,8 @@ def _normalize_tesseract_result(
         )
         for line in lines
     ]
-    return PageOCRContent(
-        markdown=markdown_from_paragraphs(paragraphs, language),
-        regions=regions,
-    )
+    text = markdown_from_paragraphs(paragraphs, language)
+    return PageOCRContent(markdown=text, regions=regions, plain_text=text)
 
 
 class TesseractOCRAdapter:

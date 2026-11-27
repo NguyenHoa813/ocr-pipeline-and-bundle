@@ -9,6 +9,11 @@ from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Callable, Literal, Protocol, runtime_checkable
 
+from ocr_pipeline.adapters.text_layout import format_ocr_markdown, markdown_to_plain_text
+from ocr_pipeline.steps.metrics_log import (
+    append_ocr_metrics,
+    ocr_metric_rows_from_report,
+)
 from ocr_pipeline.steps.step1_check_batch import resolve_scan_folder
 
 
@@ -55,6 +60,7 @@ class LayoutRegion:
 class PageOCRContent:
     markdown: str
     regions: list[LayoutRegion]
+    plain_text: str | None = None
 
 
 class OCRModelAdapter(Protocol):
@@ -133,6 +139,10 @@ def load_ocr_adapter(model_name: str, **options: object) -> OCRModelAdapter:
             "ocr_pipeline.adapters.claude_ocr",
             "ClaudeOCRAdapter",
         ),
+        "deepseek": (
+            "ocr_pipeline.adapters.deepseek_ocr",
+            "DeepSeekOCRAdapter",
+        ),
     }
     if model_name in builtin_adapters:
         module_name, class_name = builtin_adapters[model_name]
@@ -208,6 +218,7 @@ class PageOCRResult:
     duration_seconds: float | None = None
     token_usage: dict[str, int | None] | None = None
     reported_cost: ReportedOCRCost | None = None
+    text_file: str | None = None
 
 
 @dataclass
@@ -421,6 +432,7 @@ def run_document_ocr(
                     markdown_file=markdown_relative,
                     raw_output_file=None,
                     duration_seconds=duration_seconds,
+                    text_file=f"pages/page-{page_number:05d}.txt",
                 )
             )
             _LOGGER.info(
@@ -449,6 +461,7 @@ def run_document_ocr(
                         else None
                     ),
                     reported_cost=reported_cost,
+                    text_file=f"pages/page-{page_number:05d}.txt",
                 )
             )
             _LOGGER.info(
@@ -491,6 +504,7 @@ def run_document_ocr(
                         else None
                     ),
                     reported_cost=failed_cost,
+                    text_file=f"pages/page-{page_number:05d}.txt",
                 )
             )
             _LOGGER.info(
@@ -568,6 +582,9 @@ def write_document_ocr(
     normalized_outputs: dict[int, PageOCRContent],
     raw_outputs: dict[int, object],
     output_folder: Path,
+    *,
+    tool_name: str | None = None,
+    metrics_log_path: Path | None = None,
 ) -> None:
     """Write normalized page outputs and raw responses locally."""
     output_folder = Path(output_folder)
@@ -580,11 +597,16 @@ def write_document_ocr(
             markdown = ""
             regions: list[LayoutRegion] = []
         else:
-            markdown = content.markdown
+            markdown = format_ocr_markdown(content.markdown, content.regions)
             regions = content.regions
         page_stem = f"page-{page.page_number:05d}"
         (pages_folder / f"{page_stem}.md").write_text(
             markdown,
+            encoding="utf-8",
+        )
+        (pages_folder / f"{page_stem}.txt").write_text(
+            content.plain_text if content is not None and content.plain_text is not None
+            else markdown_to_plain_text(markdown),
             encoding="utf-8",
         )
         (pages_folder / f"{page_stem}.json").write_text(
@@ -593,6 +615,7 @@ def write_document_ocr(
                     "page_number": page.page_number,
                     "status": page.status,
                     "markdown_file": page.markdown_file,
+                    "text_file": page.text_file or f"pages/{page_stem}.txt",
                     "regions": [asdict(region) for region in regions],
                     "error": page.error,
                 },
@@ -609,7 +632,30 @@ def write_document_ocr(
                 json.dumps(raw_output, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
+    report_data = asdict(report)
+    for page_data in report_data["pages"]:
+        if page_data["text_file"] is None:
+            page_data["text_file"] = f"pages/page-{page_data['page_number']:05d}.txt"
     (output_folder / "ocr-report.json").write_text(
-        json.dumps(asdict(report), ensure_ascii=False, indent=2) + "\n",
+        json.dumps(report_data, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    if metrics_log_path is not None:
+        page_texts = {
+            page_number: (
+                content.plain_text if content.plain_text is not None
+                else markdown_to_plain_text(content.markdown)
+            )
+            for page_number, content in normalized_outputs.items()
+        }
+        append_ocr_metrics(
+            metrics_log_path,
+            ocr_metric_rows_from_report(
+                tool_name=tool_name or report.model,
+                report_model=report.model,
+                model_version=report.model_version,
+                language=report.language,
+                pages=list(report.pages),
+                page_texts=page_texts,
+            ),
+        )

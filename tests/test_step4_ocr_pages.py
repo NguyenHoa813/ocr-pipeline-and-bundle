@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from ocr_pipeline.adapters.text_layout import format_ocr_markdown, markdown_to_plain_text
 from ocr_pipeline.cli import main
 from ocr_pipeline.steps.run_tracking import _checksum
 from ocr_pipeline.steps.step1_check_batch import check_batch, write_reports
@@ -192,6 +193,68 @@ class Step4Tests(unittest.TestCase):
         self.assertFalse(
             (self.output_folder / "raw" / "page-00001.json").exists()
         )
+        for number, expected in [(1, ""), (2, "Recognized text"), (3, "")]:
+            page = f"page-{number:05d}"
+            self.assertEqual(
+                (self.output_folder / "pages" / f"{page}.txt").read_text(
+                    encoding="utf-8"
+                ),
+                expected,
+            )
+            metadata = json.loads(
+                (self.output_folder / "pages" / f"{page}.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            self.assertEqual(metadata["text_file"], f"pages/{page}.txt")
+
+    def test_structural_markdown_and_original_local_text(self) -> None:
+        source = "TÊN SÁCH\n\nNỘI DUNG\nÂm: Văn bản 乾。\n\nGiá * và _ là ký tự."
+        regions = [
+            LayoutRegion("heading", "TÊN SÁCH", [0.35, 0.1, 0.65, 0.15]),
+            LayoutRegion("text", "NỘI DUNG", [0.4, 0.3, 0.6, 0.33]),
+            LayoutRegion("text", "Âm: Văn bản 乾。", [0.1, 0.4, 0.8, 0.45]),
+        ]
+        adapter = FakeOCRAdapter()
+        report, normalized, raw = run_document_ocr(
+            self.batch, "B0012-01-01", adapter
+        )
+        normalized[2] = PageOCRContent(source, regions, plain_text=source)
+        write_document_ocr(report, normalized, raw, self.output_folder)
+        pages = self.output_folder / "pages"
+        markdown = (pages / "page-00002.md").read_text(encoding="utf-8")
+        self.assertIn("# TÊN SÁCH", markdown)
+        self.assertIn("## NỘI DUNG", markdown)
+        self.assertIn("**Âm:** Văn bản 乾。", markdown)
+        self.assertEqual((pages / "page-00002.txt").read_text(encoding="utf-8"), source)
+
+    def test_layout_heading_and_footer_without_reclassifying_body_text(self) -> None:
+        source = "Một tiêu đề\n\nNỘI DUNG BÊN TRÁI\n\nChân trang"
+        regions = [
+            LayoutRegion("heading", "Một tiêu đề", [0.2, 0.1, 0.6, 0.15]),
+            LayoutRegion("heading", "Một tiêu đề", [0.19, 0.09, 0.61, 0.16]),
+            LayoutRegion("text", "NỘI DUNG BÊN TRÁI", [0.05, 0.3, 0.3, 0.33]),
+            LayoutRegion("page_footer", "Chân trang", [0.1, 0.96, 0.3, 0.99]),
+        ]
+        self.assertEqual(
+            format_ocr_markdown(source, regions),
+            "# Một tiêu đề\n\nNỘI DUNG BÊN TRÁI\n\n*Chân trang*",
+        )
+
+    def test_external_markdown_to_plain_text(self) -> None:
+        markdown = (
+            "# Heading\n\n**Label:** Việt 乾 [link](https://example.com)\n\n"
+            "| A | B |\n| --- | --- |\n| x | y |\n\n"
+            "Literal \\* and \\_ with `x*y`."
+        )
+        text = markdown_to_plain_text(markdown)
+        self.assertIn("Heading", text)
+        self.assertIn("Label: Việt 乾 link", text)
+        self.assertIn("x\ty", text)
+        self.assertIn("Literal * and _ with x*y.", text)
+        self.assertNotIn("https://example.com", text)
+        self.assertEqual(format_ocr_markdown("# HEADING\n\n```\nEXAMPLE\n```", []),
+                         "# HEADING\n\n```\nEXAMPLE\n```")
 
     def test_token_usage_includes_failed_responses_and_unknown_pages(self) -> None:
         class MeteredAdapter(FakeOCRAdapter):
@@ -369,6 +432,34 @@ class Step4Tests(unittest.TestCase):
         self.assertIn("Starting Claude OCR run", log)
         self.assertIn("OCR page 00002: success", log)
         self.assertIn("'total_tokens': 26", log)
+
+    def test_deepseek_cli_separates_outputs_and_logs_usage(self) -> None:
+        class MeteredAdapter(FakeOCRAdapter):
+            def recognize(self, image_path: Path) -> tuple[PageOCRContent, object]:
+                return PageOCRContent("Text", []), {"usage": True}
+
+            def token_usage(self, raw: object) -> dict[str, int | None]:
+                return {
+                    "prompt_tokens": 10, "output_tokens": 3,
+                    "thoughts_tokens": None, "cached_tokens": 0, "total_tokens": 13,
+                }
+
+        with patch("ocr_pipeline.cli.load_ocr_adapter", return_value=MeteredAdapter()) as load:
+            result = main([
+                "ocr-document", "--batch", str(self.batch),
+                "--document-id", "B0012-01-01", "--model", "deepseek",
+                "--deepseek-model", "test-model", "--run-id", "deepseek-test",
+            ])
+        self.assertEqual(result, 0)
+        load.assert_called_once_with("deepseek", language="vi", model="test-model")
+        output = self.batch / "work" / "step-4-ocr-deepseek" / "B0012-01-01"
+        report = json.loads((output / "ocr-report.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["token_usage"]["total_tokens"], 26)
+        log = (output / "ocr-deepseek-test.log").read_text(encoding="utf-8")
+        self.assertIn("Starting DeepSeek OCR run", log)
+        self.assertIn("OCR page 00002: success", log)
+        self.assertIn("'total_tokens': 26", log)
+        self.assertIn("'status': 'not_reported'", log)
 
     def test_local_and_plugin_runs_write_logs_with_unknown_cost(self) -> None:
         for model in ("tesseract", "third-party-plugin"):

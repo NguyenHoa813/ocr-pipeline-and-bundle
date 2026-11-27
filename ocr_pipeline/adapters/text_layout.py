@@ -3,8 +3,13 @@ from __future__ import annotations
 import re
 import statistics
 import unicodedata
-from collections.abc import Iterable
+from collections import Counter
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from html.parser import HTMLParser
+from typing import Protocol
+
+from markdown_it import MarkdownIt
 
 _CJK_LANGUAGES = {"zh-Hant"}
 _CJK_CHARACTERS = (
@@ -15,6 +20,17 @@ _CJK_SPACE_PATTERN = re.compile(
     rf"(?<=[{_CJK_CHARACTERS}])\s+(?=[{_CJK_CHARACTERS}])"
 )
 _BOX_COORDS = tuple[float, float, float, float]
+
+
+class _LayoutRegion(Protocol):
+    @property
+    def type(self) -> str: ...
+
+    @property
+    def text(self) -> str: ...
+
+    @property
+    def bbox(self) -> list[float] | None: ...
 
 
 @dataclass(frozen=True)
@@ -192,6 +208,149 @@ def markdown_from_paragraphs(
 ) -> str:
     blocks = [_join_paragraph_text(lines, language) for lines in paragraphs]
     return "\n\n".join(block for block in blocks if block)
+
+
+def format_ocr_markdown(text: str, regions: Sequence[_LayoutRegion]) -> str:
+    """Add conservative Markdown structure without changing recognized words."""
+    lines = text.splitlines()
+    line_counts = Counter(line.strip() for line in lines if line.strip())
+    regions_by_text: dict[str, list[_LayoutRegion]] = {}
+    for region in regions:
+        if region.text.strip():
+            regions_by_text.setdefault(region.text.strip(), []).append(region)
+
+    formatted: list[str] = []
+    nonempty_index = 0
+    fence: str | None = None
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        fence_match = re.match(r"^(`{3,}|~{3,})", stripped)
+        if fence_match:
+            marker = fence_match.group(1)
+            if fence is None:
+                fence = marker
+            elif marker[0] == fence[0] and len(marker) >= len(fence):
+                fence = None
+            formatted.append(line)
+            nonempty_index += 1
+            continue
+        if not stripped:
+            formatted.append(line)
+            continue
+        if fence is not None or re.match(
+            r"^(?:#{1,6}\s|>|[-*+]\s|\d+[.)]\s|[*_`|])", stripped
+        ):
+            formatted.append(line)
+            nonempty_index += 1
+            continue
+        matching = regions_by_text.get(stripped, [])
+        region = (
+            next((item for item in matching if item.type == "heading"), matching[0])
+            if matching and line_counts[stripped] == 1 else None
+        )
+        letters = [char for char in stripped if char.isalpha()]
+        uppercase = (
+            len(letters) >= 3 and any(c.isupper() for c in letters)
+            and all(not c.islower() for c in letters)
+        )
+        short = len(stripped) <= 65 and len(stripped.split()) <= 8
+        centered = (
+            region is not None and region.bbox is not None
+            and len(region.bbox) == 4
+            and 0.35 <= (region.bbox[0] + region.bbox[2]) / 2 <= 0.65
+            and region.bbox[2] - region.bbox[0] <= 0.65
+            and region.bbox[3] < 0.95
+        )
+        isolated = (
+            not regions and (index == 0 or not lines[index - 1].strip())
+            and (index + 1 == len(lines) or not lines[index + 1].strip())
+        )
+        explicit_heading = region is not None and region.type == "heading"
+        footer = (
+            region is not None
+            and (
+                region.type == "page_footer"
+                or (
+                    region.bbox is not None and len(region.bbox) == 4
+                    and region.bbox[1] >= 0.96 and len(stripped) <= 50
+                )
+            )
+        )
+        if explicit_heading or (short and uppercase and (centered or isolated)):
+            if formatted and formatted[-1].strip():
+                formatted.append("")
+            formatted.append(f"{'#' if nonempty_index == 0 else '##'} {stripped}")
+            if index + 1 < len(lines) and lines[index + 1].strip():
+                formatted.append("")
+        elif footer and not any(char in stripped for char in "*_`"):
+            if formatted and formatted[-1].strip():
+                formatted.append("")
+            formatted.append(f"*{stripped}*")
+        else:
+            label = re.match(r"^([^\W\d_][^\W\d_ ]{0,23}):(\s+.+)$", stripped, re.UNICODE)
+            if label and label.group(1)[0].isupper():
+                prefix = line[:len(line) - len(line.lstrip())]
+                if formatted and formatted[-1].strip():
+                    formatted.append("")
+                formatted.append(f"{prefix}**{label.group(1)}:**{label.group(2)}")
+                if index + 1 < len(lines) and lines[index + 1].strip():
+                    formatted.append("")
+            else:
+                formatted.append(line)
+        nonempty_index += 1
+    return "\n".join(formatted)
+
+
+class _PlainTextHTMLParser(HTMLParser):
+    _BLOCKS = {
+        "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "pre",
+        "blockquote", "ul", "ol", "li", "table", "tr",
+    }
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.in_table = False
+        self.in_cell = False
+        self.table_cells = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "table":
+            self.in_table = True
+        elif tag == "tr":
+            self.table_cells = 0
+        if tag in self._BLOCKS or tag == "br":
+            self.parts.append("\n")
+        elif tag in {"td", "th"}:
+            if self.table_cells:
+                self.parts.append("\t")
+            self.table_cells += 1
+            self.in_cell = True
+        elif tag == "img":
+            self.parts.append(dict(attrs).get("alt") or "")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "table":
+            self.in_table = False
+        elif tag in {"td", "th"}:
+            self.in_cell = False
+        if tag in self._BLOCKS:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if self.in_table and not self.in_cell and not data.strip():
+            return
+        self.parts.append(data)
+
+
+def markdown_to_plain_text(markdown: str) -> str:
+    """Render Markdown as text while retaining link labels and table contents."""
+    parser = _PlainTextHTMLParser()
+    parser.feed(MarkdownIt("commonmark").enable("table").render(markdown))
+    parser.close()
+    text = "".join(parser.parts)
+    text = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text)
+    return text.strip()
 
 
 def normalize_box(
