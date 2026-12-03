@@ -865,6 +865,10 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"Output: {output_folder}")
         print(f"Image-cut metrics: {batch_root / 'work' / 'logs' / 'image_cut_metrics.csv'}")
+        print(
+            "Page image quality report: "
+            f"{output_folder / 'images' / 'image_quality_report.csv'}"
+        )
         return 0 if report.status == "pass" else 1
 
     if args.command == "assemble-document":

@@ -1,3 +1,4 @@
+import csv
 import json
 import math
 import re
@@ -10,6 +11,7 @@ from PIL import Image, UnidentifiedImageError
 from ocr_pipeline.steps.metrics_log import (
     append_image_cut_metrics,
     measure_page_image_quality,
+    write_page_image_quality_report,
 )
 from ocr_pipeline.steps.step1_check_batch import resolve_scan_folder
 
@@ -54,6 +56,46 @@ def _read_json(path: Path, label: str) -> dict[str, object]:
     if not isinstance(data, dict):
         raise Step5Error(f"{label} must contain a JSON object.")
     return data
+
+
+def _load_source_page_mapping(batch_root: Path) -> dict[str, int] | None:
+    mapping_path = batch_root / "source-mapping.csv"
+    if not mapping_path.is_file():
+        return None
+    try:
+        with mapping_path.open("r", encoding="utf-8-sig", newline="") as file:
+            reader = csv.DictReader(file)
+            if not {"batch_file", "source_file"}.issubset(reader.fieldnames or []):
+                raise Step5Error(
+                    "source-mapping.csv must include batch_file and source_file."
+                )
+            mapping: dict[str, int] = {}
+            for row_number, row in enumerate(reader, start=2):
+                batch_file = row.get("batch_file")
+                source_file = row.get("source_file")
+                if not batch_file or not source_file:
+                    raise Step5Error(
+                        f"source-mapping.csv row {row_number} has an empty filename."
+                    )
+                batch_name = batch_file.replace("\\", "/").rsplit("/", 1)[-1]
+                source_match = PAGE_FILENAME_PATTERN.search(
+                    source_file.replace("\\", "/")
+                )
+                if source_match is None:
+                    raise Step5Error(
+                        f"source-mapping.csv row {row_number} has an invalid "
+                        f"source TIFF filename: {source_file}"
+                    )
+                key = batch_name.casefold()
+                if key in mapping:
+                    raise Step5Error(
+                        f"source-mapping.csv contains duplicate batch file "
+                        f"{batch_name}."
+                    )
+                mapping[key] = int(source_match.group("page"))
+    except (OSError, csv.Error) as exc:
+        raise Step5Error(f"Cannot read source-mapping.csv: {exc}") from exc
+    return mapping
 
 
 def _validated_page_number(page: dict[str, object]) -> int:
@@ -268,6 +310,7 @@ def cut_out_document_images(
     ocr_report_path = ocr_output_folder / "ocr-report.json"
     pages_folder = ocr_output_folder / "pages"
     pages = _load_ocr_pages(ocr_report_path, document_id)
+    source_page_mapping = _load_source_page_mapping(batch_root)
 
     images_folder = output_folder / "images"
     images_folder.mkdir(parents=True, exist_ok=True)
@@ -297,19 +340,29 @@ def cut_out_document_images(
         if not master_path.is_file():
             errors.append(f"Page {page_number:05d} source TIFF is missing.")
             continue
-        if page_number not in measured_pages:
-            try:
-                quality = measure_page_image_quality(master_path)
-                image_metric_rows.append(
-                    {
-                        "document_name": document_id,
-                        "page_number": page_number,
-                        **quality,
-                    }
+        metric_page_number: int | None = page_number
+        if source_page_mapping is not None:
+            batch_filename = relative_file.replace("\\", "/").rsplit("/", 1)[-1]
+            metric_page_number = source_page_mapping.get(batch_filename.casefold())
+            if metric_page_number is None:
+                errors.append(
+                    f"Page {page_number:05d} has no original TIFF entry in "
+                    "source-mapping.csv."
                 )
-                measured_pages.add(page_number)
-            except ValueError as exc:
-                errors.append(str(exc))
+        if page_number not in measured_pages:
+            if metric_page_number is not None:
+                try:
+                    quality = measure_page_image_quality(master_path)
+                    image_metric_rows.append(
+                        {
+                            "document_name": document_id,
+                            "page_number": metric_page_number,
+                            **quality,
+                        }
+                    )
+                    measured_pages.add(page_number)
+                except ValueError as exc:
+                    errors.append(str(exc))
         if page.get("status") in {"blank", "failed"}:
             continue
 
@@ -390,6 +443,10 @@ def cut_out_document_images(
     )
     if image_metric_rows:
         append_image_cut_metrics(log_path, image_metric_rows)
+    write_page_image_quality_report(
+        images_folder / "image_quality_report.csv",
+        image_metric_rows,
+    )
     return report
 
 

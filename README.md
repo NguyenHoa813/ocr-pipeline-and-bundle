@@ -258,6 +258,19 @@ currency; partial data and mixed currencies are never added together. Tokens
 are reported only when available. Consult provider billing for actual charges,
 including failed requests.
 
+### External API request pacing and retries
+
+Gemini, OpenAI, Claude, DeepSeek, and Vertex image-description adapters wait
+ten seconds between successive requests per adapter instance. On HTTP 429 they
+retry up to three times after the initial request, waiting 10, 20, and 40
+seconds; warnings are written to the OCR run log and console. After retries
+are exhausted the page is reported as failed. Other HTTP errors are not retried
+by this policy. Provider SDKs may also perform their own retries within each
+call, so the number of HTTP requests and total wait can be higher. These delays
+cannot resolve exhausted quota, invalid billing, or model limits; inspect the
+provider quota and billing if 429 persists. Failed and retried calls can incur
+charges.
+
 ### Gemini API OCR (optional)
 
 This mode sends each non-blank page, converted to PNG in memory, to Google's
@@ -559,6 +572,14 @@ By default, Step 5 reads Step 4 output from
 `<batch>\work\step-5-images\<document-id>\images`. Optional `--ocr-output`,
 `--output`, and `--jpeg-quality` arguments override the input/output locations
 or JPEG quality.
+
+The `images` folder also contains `image_quality_report.csv`, with one row per
+source page and columns for `page_number`, `resolution_dpi`, `skew_angle`,
+`contrast_score`, `sharpness_score`, and `blur_score`. When the batch includes
+`source-mapping.csv`, `page_number` is taken from the original TIFF filename;
+otherwise it comes from the scan filename in the batch. This per-document
+report is replaced on reruns; the append-only cross-run log remains at
+`<batch>\work\logs\image_cut_metrics.csv`.
 
 Bounding boxes are normalized to the original page dimensions. Step 5 uses the
 original TIFF for crops, keeps the full pixel resolution within each region,

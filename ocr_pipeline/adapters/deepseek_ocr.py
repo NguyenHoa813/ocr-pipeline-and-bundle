@@ -3,6 +3,7 @@ import importlib
 import os
 from pathlib import Path
 
+from ocr_pipeline.api_retry import APIRequestPolicy
 from ocr_pipeline.adapters.claude_ocr import ClaudeOCRAdapter
 from ocr_pipeline.adapters.external_ocr import (
     SUPPORTED_LANGUAGES,
@@ -34,6 +35,7 @@ class DeepSeekOCRAdapter(ClaudeOCRAdapter):
                 "python -m pip install -e '.[deepseek]'"
             ) from exc
         self._http_error = httpx.HTTPError
+        self._request_policy = APIRequestPolicy()
         self._api_key = api_key
         self._client = httpx.Client(timeout=600.0, follow_redirects=False)
         self.model_version = model
@@ -42,7 +44,8 @@ class DeepSeekOCRAdapter(ClaudeOCRAdapter):
 
     def recognize(self, image_path: Path) -> tuple[PageOCRContent, object]:
         image_data = base64.b64encode(page_png(image_path, self.provider_name)).decode("ascii")
-        try:
+
+        def send_request():
             response = self._client.post(
                 "https://api.deepseek.com/anthropic/v1/messages",
                 headers={"x-api-key": self._api_key, "anthropic-version": "2023-06-01"},
@@ -66,6 +69,12 @@ class DeepSeekOCRAdapter(ClaudeOCRAdapter):
                 },
             )
             response.raise_for_status()
+            return response
+
+        try:
+            response = self._request_policy.call(
+                send_request, (self._http_error,), self.provider_name
+            )
         except self._http_error as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
             suffix = f" (status {status})" if type(status) is int else ""

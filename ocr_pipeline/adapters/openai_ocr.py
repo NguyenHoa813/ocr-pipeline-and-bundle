@@ -3,6 +3,7 @@ import importlib
 import os
 from pathlib import Path
 
+from ocr_pipeline.api_retry import APIRequestPolicy
 from ocr_pipeline.adapters.external_ocr import (
     SUPPORTED_LANGUAGES,
     page_png,
@@ -33,6 +34,7 @@ class OpenAIOCRAdapter:
                 "python -m pip install -e '.[openai]'"
             ) from exc
         self._api_error = openai.APIError
+        self._request_policy = APIRequestPolicy()
         self._client = openai.OpenAI(api_key=api_key)
         self.model_version = model
         self.language = language
@@ -41,20 +43,24 @@ class OpenAIOCRAdapter:
     def recognize(self, image_path: Path) -> tuple[PageOCRContent, object]:
         image_data = base64.b64encode(page_png(image_path, "OpenAI")).decode("ascii")
         try:
-            response = self._client.responses.create(
-                model=self.model_version,
-                input=[{
-                    "role": "user",
-                    "content": [
-                        {"type": "input_text", "text": transcription_prompt(self.language)},
-                        {
-                            "type": "input_image",
-                            "image_url": f"data:image/png;base64,{image_data}",
-                            "detail": "high",
-                        },
-                    ],
-                }],
-                store=False,
+            response = self._request_policy.call(
+                lambda: self._client.responses.create(
+                    model=self.model_version,
+                    input=[{
+                        "role": "user",
+                        "content": [
+                            {"type": "input_text", "text": transcription_prompt(self.language)},
+                            {
+                                "type": "input_image",
+                                "image_url": f"data:image/png;base64,{image_data}",
+                                "detail": "high",
+                            },
+                        ],
+                    }],
+                    store=False,
+                ),
+                (self._api_error,),
+                "OpenAI",
             )
         except self._api_error as exc:
             code = getattr(exc, "status_code", None)

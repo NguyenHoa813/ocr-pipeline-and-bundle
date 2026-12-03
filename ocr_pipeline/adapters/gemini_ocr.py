@@ -2,6 +2,7 @@ import importlib
 import os
 from pathlib import Path
 
+from ocr_pipeline.api_retry import APIRequestPolicy
 from ocr_pipeline.adapters.external_ocr import (
     SUPPORTED_LANGUAGES,
     page_png,
@@ -48,6 +49,7 @@ class GeminiOCRAdapter:
                 continue
             request_errors.append(transport.RequestError)
         self._request_errors = tuple(request_errors)
+        self._request_policy = APIRequestPolicy()
         self._client = genai.Client(api_key=api_key)
         self.model_version = model
         self.language = language
@@ -61,20 +63,24 @@ class GeminiOCRAdapter:
         image_bytes = page_png(image_path, "Gemini")
         prompt = transcription_prompt(self.language)
         try:
-            response = self._client.models.generate_content(
-                model=self.model_version,
-                contents=[
-                    prompt,
-                    self._types.Part.from_bytes(
-                        data=image_bytes, mime_type="image/png"
-                    ),
-                ],
-                config=self._types.GenerateContentConfig(
-                    temperature=0,
-                    thinking_config=self._types.ThinkingConfig(
-                        thinking_level=self.thinking_level
+            response = self._request_policy.call(
+                lambda: self._client.models.generate_content(
+                    model=self.model_version,
+                    contents=[
+                        prompt,
+                        self._types.Part.from_bytes(
+                            data=image_bytes, mime_type="image/png"
+                        ),
+                    ],
+                    config=self._types.GenerateContentConfig(
+                        temperature=0,
+                        thinking_config=self._types.ThinkingConfig(
+                            thinking_level=self.thinking_level
+                        ),
                     ),
                 ),
+                self._request_errors,
+                "Gemini",
             )
         except self._request_errors as exc:
             code = getattr(exc, "code", None)

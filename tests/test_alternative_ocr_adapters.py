@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from ocr_pipeline.api_retry import APIRequestPolicy
 from ocr_pipeline.adapters.tesseract_ocr import (
     TesseractOCRAdapter,
     _normalize_tesseract_result,
@@ -31,6 +32,11 @@ from ocr_pipeline.steps.step4_ocr_pages import (
 
 
 class AlternativeOCRAdapterTests(unittest.TestCase):
+    def setUp(self) -> None:
+        sleep_patcher = patch("ocr_pipeline.api_retry.time.sleep")
+        sleep_patcher.start()
+        self.addCleanup(sleep_patcher.stop)
+
     def test_deepseek_needs_environment_key(self) -> None:
         with patch.dict("os.environ", {}, clear=True):
             with self.assertRaisesRegex(Step4Error, "DEEPSEEK_API_KEY"):
@@ -84,6 +90,7 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
 
     def test_deepseek_rejects_incomplete_response_with_usage(self) -> None:
         adapter = DeepSeekOCRAdapter.__new__(DeepSeekOCRAdapter)
+        adapter._request_policy = APIRequestPolicy()
         adapter.language = "vi"
         adapter.model_version = "deepseek-flash"
         adapter._http_error = RuntimeError
@@ -144,6 +151,7 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
             return SimpleNamespace(model_dump=lambda **unused: raw)
 
         adapter = ClaudeOCRAdapter.__new__(ClaudeOCRAdapter)
+        adapter._request_policy = APIRequestPolicy()
         adapter.language = "vi+zh-Hant"
         adapter.model_version = "test-model"
         adapter._api_error = RuntimeError
@@ -171,6 +179,7 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
 
     def test_claude_rejects_incomplete_or_refused_output_with_usage(self) -> None:
         adapter = ClaudeOCRAdapter.__new__(ClaudeOCRAdapter)
+        adapter._request_policy = APIRequestPolicy()
         adapter.language = "vi"
         adapter.model_version = "test-model"
         adapter._api_error = RuntimeError
@@ -218,6 +227,7 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
             return SimpleNamespace(model_dump=lambda **unused: raw)
 
         adapter = OpenAIOCRAdapter.__new__(OpenAIOCRAdapter)
+        adapter._request_policy = APIRequestPolicy()
         adapter.language = "vi+zh-Hant"
         adapter.model_version = "test-model"
         adapter._api_error = RuntimeError
@@ -245,6 +255,7 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
 
     def test_openai_rejects_incomplete_or_refused_output_with_usage(self) -> None:
         adapter = OpenAIOCRAdapter.__new__(OpenAIOCRAdapter)
+        adapter._request_policy = APIRequestPolicy()
         adapter.language = "vi"
         adapter.model_version = "test-model"
         adapter._api_error = RuntimeError
@@ -297,6 +308,7 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
             return SimpleNamespace(model_dump=lambda **unused: raw)
 
         adapter = GeminiOCRAdapter.__new__(GeminiOCRAdapter)
+        adapter._request_policy = APIRequestPolicy()
         adapter.language = "vi+zh-Hant"
         adapter.model_version = "gemini-test"
         adapter.thinking_level = "low"
@@ -330,6 +342,7 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
             "usage_metadata": {"total_token_count": 123},
         }
         adapter = GeminiOCRAdapter.__new__(GeminiOCRAdapter)
+        adapter._request_policy = APIRequestPolicy()
         adapter.language = "vi"
         adapter.model_version = "gemini-test"
         adapter.thinking_level = "low"

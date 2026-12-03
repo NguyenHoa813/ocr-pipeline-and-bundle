@@ -3,6 +3,7 @@ import importlib
 import os
 from pathlib import Path
 
+from ocr_pipeline.api_retry import APIRequestPolicy
 from ocr_pipeline.adapters.external_ocr import (
     SUPPORTED_LANGUAGES,
     page_png,
@@ -36,6 +37,7 @@ class ClaudeOCRAdapter:
                 "python -m pip install -e '.[claude]'"
             ) from exc
         self._api_error = anthropic.APIError
+        self._request_policy = APIRequestPolicy()
         self._client = anthropic.Anthropic(api_key=api_key)
         self.model_version = model
         self.language = language
@@ -44,23 +46,27 @@ class ClaudeOCRAdapter:
     def recognize(self, image_path: Path) -> tuple[PageOCRContent, object]:
         image_data = base64.b64encode(page_png(image_path, self.provider_name)).decode("ascii")
         try:
-            response = self._client.messages.create(
-                model=self.model_version,
-                max_tokens=8192,
-                messages=[{
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "image",
-                            "source": {
-                                "type": "base64",
-                                "media_type": "image/png",
-                                "data": image_data,
+            response = self._request_policy.call(
+                lambda: self._client.messages.create(
+                    model=self.model_version,
+                    max_tokens=8192,
+                    messages=[{
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "image",
+                                "source": {
+                                    "type": "base64",
+                                    "media_type": "image/png",
+                                    "data": image_data,
+                                },
                             },
-                        },
-                        {"type": "text", "text": transcription_prompt(self.language)},
-                    ],
-                }],
+                            {"type": "text", "text": transcription_prompt(self.language)},
+                        ],
+                    }],
+                ),
+                (self._api_error,),
+                self.provider_name,
             )
         except self._api_error as exc:
             code = getattr(exc, "status_code", None)

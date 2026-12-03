@@ -1,11 +1,13 @@
-import json
+import csv
 import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from ocr_pipeline.steps.metrics_log import PAGE_IMAGE_QUALITY_FIELDS
 from ocr_pipeline.steps.step5_cut_out_images import (
     Step5Error,
     cut_out_document_images,
@@ -134,6 +136,51 @@ class Step5Tests(unittest.TestCase):
             hashlib.sha256(source_path.read_bytes()).digest(),
             original_digest,
         )
+
+    def test_writes_replaceable_page_quality_report_in_images_folder(self) -> None:
+        report_path = self.output_folder / "images" / "image_quality_report.csv"
+
+        cut_out_document_images(self.batch, "B0012-01-01")
+        with report_path.open(encoding="utf-8", newline="") as file:
+            rows = list(csv.DictReader(file))
+
+        self.assertEqual(tuple(rows[0].keys()), PAGE_IMAGE_QUALITY_FIELDS)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["page_number"], "7")
+        self.assertTrue(rows[0]["contrast_score"])
+        self.assertTrue(rows[0]["sharpness_score"])
+        self.assertTrue(rows[0]["blur_score"])
+
+        cut_out_document_images(self.batch, "B0012-01-01")
+        with report_path.open(encoding="utf-8", newline="") as file:
+            rerun_rows = list(csv.DictReader(file))
+        self.assertEqual(len(rerun_rows), 1)
+
+    def test_quality_report_uses_original_page_from_source_mapping(self) -> None:
+        mapping_path = self.batch / "source-mapping.csv"
+        with mapping_path.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(
+                file,
+                fieldnames=["batch_page", "batch_file", "source_file"],
+            )
+            writer.writeheader()
+            writer.writerow(
+                {
+                    "batch_page": 1,
+                    "batch_file": "B0012-01-00007.tif",
+                    "source_file": (
+                        r"F:\original-scans\B0012-01-00123.tif"
+                    ),
+                }
+            )
+
+        cut_out_document_images(self.batch, "B0012-01-01")
+
+        report_path = self.output_folder / "images" / "image_quality_report.csv"
+        with report_path.open(encoding="utf-8", newline="") as file:
+            rows = list(csv.DictReader(file))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["page_number"], "123")
 
     def test_crops_tables_and_nonblank_textless_headers_only(self) -> None:
         self._write_page_ocr(

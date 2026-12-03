@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Protocol
 
+from ocr_pipeline.api_retry import APIRequestPolicy
+
 
 class Step7Error(Exception):
     """Raised when cropped figures cannot be described."""
@@ -65,6 +67,7 @@ class GeminiVertexAIAdapter:
             ) from exc
         self.model_name = model
         self._api_error: type[Exception] = getattr(genai_errors, "APIError")
+        self._request_policy = APIRequestPolicy()
         self._types = types
         client_class = getattr(genai, "Client")
         self._client = client_class(
@@ -85,19 +88,23 @@ class GeminiVertexAIAdapter:
             "visible; otherwise return null. Do not include Markdown fences."
         )
         try:
-            response = self._client.models.generate_content(
-                model=self.model_name,
-                contents=[
-                    prompt,
-                    self._types.Part.from_bytes(
-                        data=image_path.read_bytes(),
-                        mime_type=mime_type,
+            response = self._request_policy.call(
+                lambda: self._client.models.generate_content(
+                    model=self.model_name,
+                    contents=[
+                        prompt,
+                        self._types.Part.from_bytes(
+                            data=image_path.read_bytes(),
+                            mime_type=mime_type,
+                        ),
+                    ],
+                    config=self._types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        temperature=0,
                     ),
-                ],
-                config=self._types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0,
                 ),
+                (self._api_error,),
+                "Vertex AI",
             )
         except (self._api_error, OSError) as exc:
             raise Step7Error(f"Vertex image description failed: {exc}") from exc

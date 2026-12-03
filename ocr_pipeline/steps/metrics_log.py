@@ -36,6 +36,15 @@ IMAGE_CUT_METRIC_FIELDS = (
     "blur_score",
 )
 
+PAGE_IMAGE_QUALITY_FIELDS = (
+    "page_number",
+    "resolution_dpi",
+    "skew_angle",
+    "contrast_score",
+    "sharpness_score",
+    "blur_score",
+)
+
 LOCAL_OCR_TOOLS = frozenset({"vietocr", "tesseract", "paddle"})
 API_OCR_TOOLS = frozenset({"gemini", "openai", "claude", "deepseek"})
 
@@ -154,6 +163,26 @@ def append_image_cut_metrics(
             }
         )
     return _append_csv(output_path, IMAGE_CUT_METRIC_FIELDS, normalized)
+
+
+def write_page_image_quality_report(
+    output_path: Path,
+    rows: list[dict[str, object]],
+) -> Path:
+    """Write a replaceable per-page image-quality report."""
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(PAGE_IMAGE_QUALITY_FIELDS))
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(
+                {
+                    field: "" if row.get(field) is None else row.get(field, "")
+                    for field in PAGE_IMAGE_QUALITY_FIELDS
+                }
+            )
+    return output_path
 
 
 def measure_page_image_quality(image_path: Path) -> dict[str, object]:
