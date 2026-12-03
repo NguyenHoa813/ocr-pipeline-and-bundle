@@ -7,21 +7,78 @@ from an earlier step and can be rerun independently.
 ## Requirements
 
 - Python 3.11 or newer
-- Install runtime dependencies with `python -m pip install -e .`
 - Export the shared box spreadsheet as a UTF-8 CSV with a `box_code` column
+
+From the repository root, create a virtual environment and install the base
+dependencies:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+```
+
+The examples below use `.\.venv\Scripts\python.exe` so they run with the
+project's installed dependencies without activating the environment.
 
 ## Compare OCR Markdown with W-NLD
 
-Compare one UTF-8 ground-truth Markdown file against one OCR Markdown file:
+Run this standalone module from the repository root. It compares one UTF-8
+ground-truth Markdown file against one OCR Markdown file; it is not an
+`ocr-pipeline` subcommand and does not accept directories or batches:
 
 ```powershell
-python -m ocr_pipeline.wnld ".\ground-truth.md" ".\ocr-output.md" --tokens
+.\.venv\Scripts\python.exe -m ocr_pipeline.wnld `
+  ".\ground-truth.md" `
+  ".\ocr-output.md"
 ```
 
 The JSON output gives token counts, edit distance, `wnld` (lower is better),
-and `wnls` (1 - W-NLD). Omit `--tokens` to exclude the token streams. Two empty
-streams have W-NLD 0; one empty stream has W-NLD 1. Missing or unreadable files
-produce an error and exit code 2.
+and `wnls` (1 - W-NLD), both as decimals in `[0, 1]`. Multiply by 100 for
+percentages. Add `--tokens` to include the canonical token streams for
+debugging; omit it for the smaller default output. For example, to compare a
+Claude page with its reference:
+
+```powershell
+.\.venv\Scripts\python.exe -m ocr_pipeline.wnld `
+  "F:\ocr\groundtruth\B0001-01-00015groundtruth.md" `
+  "F:\ocr\claude\B0001-01-00015claude.md"
+```
+
+Each invocation compares a single pair. Its JSON result includes
+`reference_tokens`, `prediction_tokens`, `edit_distance`, `wnld`, and `wnls`;
+for 2 edits over 5 tokens, the scores are `wnld: 0.4` and `wnls: 0.6`
+(40% and 60%). Replace the example paths with the ground truth and prediction
+files being evaluated. Add `--tokens` to print both serialized token lists.
+Missing or unreadable files produce an error and exit code 2.
+
+Example JSON without `--tokens`:
+
+```json
+{
+  "reference_tokens": 5,
+  "prediction_tokens": 5,
+  "edit_distance": 2,
+  "wnld": 0.4,
+  "wnls": 0.6
+}
+```
+
+Let `S_pred` and `S_true` be the canonical serialized token sequences, with
+lengths `n` and `m`. The unit-cost Levenshtein distance is defined by
+`D[i, 0] = i`, `D[0, j] = j`, and
+`D[i, j] = min(D[i-1, j] + 1, D[i, j-1] + 1, D[i-1, j-1] + cost)`,
+where `cost = 0` when the corresponding tokens match and `1` otherwise. The
+metric and its complement are:
+
+```text
+W-NLD(S_pred, S_true) = D[n, m] / max(n, m)
+W-NLS(S_pred, S_true) = 1 - W-NLD(S_pred, S_true)
+```
+
+W-NLD is in `[0, 1]`; lower is better, and `0` means the serialized token
+sequences match exactly. W-NLS is in `[0, 1]`; higher is better. If both
+sequences are empty, W-NLD is defined as `0` and W-NLS as `1`; if exactly one
+is empty, W-NLD is `1` and W-NLS is `0`.
 
 The serializer uses CommonMark plus pipe tables: headings, paragraphs, lists,
 quotes, code blocks, table rows and cells receive boundary tags. Both table
@@ -86,7 +143,7 @@ defaults to `<batch>\box_list.csv`; reports are written to
 `<batch>\work\step-1-checks`.
 
 ```powershell
-python -m ocr_pipeline check-batch `
+.\.venv\Scripts\python.exe -m ocr_pipeline check-batch `
   --batch "F:\ocr\batch01" `
   --manifest "F:\ocr\batch01\batch_manifest.yaml"
 ```
@@ -144,14 +201,14 @@ items:
 Install the project's runtime dependencies once:
 
 ```powershell
-python -m pip install -e .
+.\.venv\Scripts\python.exe -m pip install -e .
 ```
 
 Run Step 2 using the same batch root. It reads `<batch>\raw` and the Step 1
 report, then writes to `<batch>\work\step-2-documents` by default:
 
 ```powershell
-python -m ocr_pipeline split-documents `
+.\.venv\Scripts\python.exe -m ocr_pipeline split-documents `
   --batch "F:\ocr\batch01"
 ```
 
@@ -179,7 +236,7 @@ The pilot must determine the dark-pixel-share threshold. Pass the measured
 threshold explicitly; no uncalibrated default is applied:
 
 ```powershell
-python -m ocr_pipeline flag-blank-pages `
+.\.venv\Scripts\python.exe -m ocr_pipeline flag-blank-pages `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01" `
   --dark-pixel-share-threshold 0.01
@@ -203,15 +260,15 @@ downstream OCR must skip flagged pages while retaining their page markers.
 Install the OCR dependencies from the project root:
 
 ```powershell
-python -m pip install -e ".[layout,tesseract]"
-python -m pip install --no-deps vietocr==0.3.13
-python -m pip install gdown einops prefetch-generator lmdb
+.\.venv\Scripts\python.exe -m pip install -e ".[layout,tesseract]"
+.\.venv\Scripts\python.exe -m pip install --no-deps vietocr==0.3.13
+.\.venv\Scripts\python.exe -m pip install gdown einops prefetch-generator lmdb
 ```
 
 Run Step 4 after Steps 1-3:
 
 ```powershell
-python -m ocr_pipeline ocr-document `
+.\.venv\Scripts\python.exe -m ocr_pipeline ocr-document `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01" `
   --model vietocr `
@@ -281,8 +338,8 @@ environment using your normal secret-management method; do not put keys in
 source files, command history, or reports.
 
 ```powershell
-python -m pip install -e ".[gemini]"
-python -m ocr_pipeline ocr-document `
+.\.venv\Scripts\python.exe -m pip install -e ".[gemini]"
+.\.venv\Scripts\python.exe -m ocr_pipeline ocr-document `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01" `
   --model gemini `
@@ -321,15 +378,15 @@ Do not put the key in source files or logs. To check the API with a text-only
 request in PowerShell, enter the key without echoing it and run:
 
 ```powershell
-python -m pip install -e ".[openai]"
+.\.venv\Scripts\python.exe -m pip install -e ".[openai]"
 $env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'OpenAI API key' -AsSecureString)).Password
-python -c "from openai import OpenAI; r = OpenAI().responses.create(model='gpt-4.1-mini', input='Reply exactly: OPENAI_OK', store=False); print('Status:', r.status); print('Response:', r.output_text); print('Usage:', r.usage)"
+.\.venv\Scripts\python.exe -c "from openai import OpenAI; r = OpenAI().responses.create(model='gpt-4.1-mini', input='Reply exactly: OPENAI_OK', store=False); print('Status:', r.status); print('Response:', r.output_text); print('Usage:', r.usage)"
 ```
 
 For OCR, choose a vision-capable model available to your API account:
 
 ```powershell
-python -m ocr_pipeline ocr-document `
+.\.venv\Scripts\python.exe -m ocr_pipeline ocr-document `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01" `
   --model openai `
@@ -360,15 +417,15 @@ process environment. Do not put the key in source files or logs. To check the
 API with a text-only request in PowerShell, enter the key without echoing it:
 
 ```powershell
-python -m pip install -e ".[claude]"
+.\.venv\Scripts\python.exe -m pip install -e ".[claude]"
 $env:ANTHROPIC_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Anthropic API key' -AsSecureString)).Password
-python -c "from anthropic import Anthropic; r=Anthropic().messages.create(model='claude-sonnet-4-5', max_tokens=64, messages=[{'role':'user','content':'Reply exactly: CLAUDE_OK'}]); print('Stop reason:', r.stop_reason); print('Response:', ' '.join(b.text for b in r.content if b.type == 'text')); print('Usage:', r.usage)"
+.\.venv\Scripts\python.exe -c "from anthropic import Anthropic; r=Anthropic().messages.create(model='claude-sonnet-4-5', max_tokens=64, messages=[{'role':'user','content':'Reply exactly: CLAUDE_OK'}]); print('Stop reason:', r.stop_reason); print('Response:', ' '.join(b.text for b in r.content if b.type == 'text')); print('Usage:', r.usage)"
 ```
 
 For OCR, choose a vision-capable model available to your API account:
 
 ```powershell
-python -m ocr_pipeline ocr-document `
+.\.venv\Scripts\python.exe -m ocr_pipeline ocr-document `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01" `
   --model claude `
@@ -403,15 +460,15 @@ availability depends on your account.
 Install the extra and test a text-only request in PowerShell:
 
 ```powershell
-python -m pip install -e ".[deepseek]"
+.\.venv\Scripts\python.exe -m pip install -e ".[deepseek]"
 $env:DEEPSEEK_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'DeepSeek API key' -AsSecureString)).Password
-python -c "import os,httpx; r=httpx.post('https://api.deepseek.com/anthropic/v1/messages', headers={'x-api-key':os.environ['DEEPSEEK_API_KEY'],'anthropic-version':'2023-06-01'}, json={'model':'deepseek-flash','max_tokens':64,'messages':[{'role':'user','content':'Reply exactly: DEEPSEEK_OK'}]}, timeout=120, follow_redirects=False); r.raise_for_status(); d=r.json(); print('Stop reason:',d.get('stop_reason')); print('Response:', ' '.join(b['text'] for b in d.get('content',[]) if b.get('type')=='text')); print('Usage:',d.get('usage'))"
+.\.venv\Scripts\python.exe -c "import os,httpx; r=httpx.post('https://api.deepseek.com/anthropic/v1/messages', headers={'x-api-key':os.environ['DEEPSEEK_API_KEY'],'anthropic-version':'2023-06-01'}, json={'model':'deepseek-flash','max_tokens':64,'messages':[{'role':'user','content':'Reply exactly: DEEPSEEK_OK'}]}, timeout=120, follow_redirects=False); r.raise_for_status(); d=r.json(); print('Stop reason:',d.get('stop_reason')); print('Response:', ' '.join(b['text'] for b in d.get('content',[]) if b.get('type')=='text')); print('Usage:',d.get('usage'))"
 ```
 
 This checks text generation only, not image OCR. To OCR a document:
 
 ```powershell
-python -m ocr_pipeline ocr-document `
+.\.venv\Scripts\python.exe -m ocr_pipeline ocr-document `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01" `
   --model deepseek `
@@ -495,8 +552,8 @@ Install the optional offline English/French spelling and Traditional Chinese
 script-safety packages:
 
 ```powershell
-python -m pip install -e ".[spellcheck]"
-python -m ocr_pipeline spellcheck-document `
+.\.venv\Scripts\python.exe -m pip install -e ".[spellcheck]"
+.\.venv\Scripts\python.exe -m ocr_pipeline spellcheck-document `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01"
 ```
@@ -562,7 +619,7 @@ small diagrams that layout models sometimes classify as headers without
 creating blank header crops:
 
 ```powershell
-python -m ocr_pipeline cut-out-images `
+.\.venv\Scripts\python.exe -m ocr_pipeline cut-out-images `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01"
 ```
@@ -598,59 +655,13 @@ failures, not clipped or guessed. Crops and their report do not retain region
 bounding boxes. Blank pages do not produce crops. A failed Step 4 document
 must be rerun before Step 5.
 
-### Reproduce the 40-page VietOCR test
-
-This run used pages 1-40 from `10_11_2026_Hoa`. For a single book, stage the
-TIFFs using the required batch layout and a box-list CSV. If repeating the
-commands, replace the `20261126` suffix with a unique batch name:
-
-```powershell
-$source = (Resolve-Path .\10_11_2026_Hoa).Path
-$batch = Join-Path $source "work\test-vietocr-1-40-20261126"
-if (Test-Path $batch) { throw "Choose a new test batch path; this one exists." }
-$rawUnit = Join-Path $batch "raw\B0001\01"
-New-Item -ItemType Directory -Force $rawUnit | Out-Null
-$pages = Get-ChildItem $source -File -Filter "B0001-01-*.tif" |
-  Where-Object {
-    if ($_.Name -match "B0001-01-(\d{5})\.tif$") {
-      [int]$matches[1] -ge 1 -and [int]$matches[1] -le 40
-    } else {
-      $false
-    }
-  } |
-  Sort-Object Name
-if ($pages.Count -ne 40) { throw "Expected 40 scan files." }
-Copy-Item -LiteralPath $pages.FullName -Destination $rawUnit
-Set-Content -Path (Join-Path $batch "box_list.csv") `
-  -Value @("box_code", "B0001") -Encoding utf8
-
-$runId = "vietocr-pages-1-40"
-.\.venv\Scripts\python.exe -m ocr_pipeline check-batch `
-  --batch $batch --kind book --run-id $runId
-.\.venv\Scripts\python.exe -m ocr_pipeline split-documents `
-  --batch $batch --run-id $runId
-.\.venv\Scripts\python.exe -m ocr_pipeline flag-blank-pages `
-  --batch $batch --document-id "B0001-01-01" `
-  --dark-pixel-share-threshold 0.01 --run-id $runId
-.\.venv\Scripts\python.exe -m ocr_pipeline ocr-document `
-  --batch $batch --document-id "B0001-01-01" `
-  --model vietocr --language "vi+zh-Hant" --run-id $runId
-.\.venv\Scripts\python.exe -m ocr_pipeline cut-out-images `
-  --batch $batch --document-id "B0001-01-01" --run-id $runId
-```
-
-`0.01` was selected for this scan after checking the measured dark-pixel
-shares; calibrate the threshold again for other scans. VietOCR 0.3.13 handled
-Vietnamese text, Tesseract 5.5.3 handled Traditional Chinese, and PaddleOCR
-PP-StructureV3 supplied layout. This run completed with 34 OCR-success pages,
-6 blank pages, and 15 image crops without errors.
 
 ## Step 6: assemble the final document bundle
 
 After Steps 1-5 and Step 7 succeed, assemble each document:
 
 ```powershell
-python -m ocr_pipeline assemble-document `
+.\.venv\Scripts\python.exe -m ocr_pipeline assemble-document `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01"
 ```
@@ -660,7 +671,7 @@ For an offline pipeline run that intentionally skips Step 7, add
 does not add generated descriptions or Mermaid diagrams:
 
 ```powershell
-python -m ocr_pipeline assemble-document `
+.\.venv\Scripts\python.exe -m ocr_pipeline assemble-document `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01" `
   --skip-step7
@@ -697,11 +708,11 @@ reports prevent assembly.
 
 The adapter accepts only PNG/JPEG crops from Step 5. It never reads or uploads
 TIFF source pages. Install the optional Vertex client with
-`python -m pip install -e .[vertex]`, configure Google Application Default
+`.\.venv\Scripts\python.exe -m pip install -e ".[vertex]"`, configure Google Application Default
 Credentials, then explicitly consent for a run:
 
 ```powershell
-python -m ocr_pipeline describe-images `
+.\.venv\Scripts\python.exe -m ocr_pipeline describe-images `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01" `
   --project "your-project-id" `
@@ -717,7 +728,7 @@ fake adapter and require no credentials or network access.
 ## Step 8: bundle and page quality
 
 ```powershell
-python -m ocr_pipeline check-bundle `
+.\.venv\Scripts\python.exe -m ocr_pipeline check-bundle `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01"
 ```
@@ -738,7 +749,7 @@ reviewed reference text, which this step does not infer from OCR confidence.
 ## Step 9: local publication
 
 ```powershell
-python -m ocr_pipeline publish-bundle `
+.\.venv\Scripts\python.exe -m ocr_pipeline publish-bundle `
   --batch "F:\ocr\batch01" `
   --document-id "B0012-01-01"
 ```
@@ -762,7 +773,7 @@ must be rerun before publication.
 Run a complete generated sample without an OCR server or cloud access:
 
 ```powershell
-python -m ocr_pipeline self-test
+.\.venv\Scripts\python.exe -m ocr_pipeline self-test
 ```
 
 This creates synthetic TIFFs (including a blank page and a figure), a manifest,
@@ -776,5 +787,5 @@ data leaves the workstation.
 Run the test suite from the repository root:
 
 ```powershell
-python -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```

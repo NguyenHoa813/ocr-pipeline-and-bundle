@@ -61,6 +61,18 @@ class WordNormalizedLevenshteinTests(unittest.TestCase):
         self.assertEqual(compute_wnld([], ["x"]), 1.0)
         self.assertEqual(serialize_markdown("Việt 乾。"), ["[P]", "việt", "乾", "。", "[/P]"])
 
+    def test_normalization_uses_longer_token_sequence(self) -> None:
+        predicted = ["a", "b", "c"]
+        reference = ["a"]
+
+        wnld = compute_wnld(predicted, reference)
+
+        self.assertEqual(wnld, 2 / 3)
+        self.assertEqual(compute_wnld(reference, predicted), wnld)
+        self.assertAlmostEqual(1.0 - wnld, 1 / 3)
+        self.assertGreaterEqual(wnld, 0.0)
+        self.assertLessEqual(wnld, 1.0)
+
     def test_reading_order_and_inline_style(self) -> None:
         original = serialize_markdown("# A\n\nOne\n\n# B\n\nTwo")
         reversed_order = serialize_markdown("# B\n\nTwo\n\n# A\n\nOne")

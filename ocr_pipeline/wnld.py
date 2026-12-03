@@ -75,10 +75,18 @@ def token_edit_distance(predicted: Sequence[str], reference: Sequence[str]) -> i
     return row[-1]
 
 
+def _normalize_distance(distance: int, predicted_length: int, reference_length: int) -> float:
+    denominator = max(predicted_length, reference_length)
+    return distance / denominator if denominator else 0.0
+
+
 def compute_wnld(predicted: Sequence[str], reference: Sequence[str]) -> float:
     """Return W-NLD; two empty token streams have distance zero."""
-    length = max(len(predicted), len(reference))
-    return token_edit_distance(predicted, reference) / length if length else 0.0
+    return _normalize_distance(
+        token_edit_distance(predicted, reference),
+        len(predicted),
+        len(reference),
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -94,8 +102,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Error reading Markdown: {exc}", file=sys.stderr)
         return 2
     distance = token_edit_distance(predicted, reference)
-    length = max(len(predicted), len(reference))
-    wnld = distance / length if length else 0.0
+    wnld = _normalize_distance(distance, len(predicted), len(reference))
     output: dict[str, object] = {
         "reference_tokens": len(reference),
         "prediction_tokens": len(predicted),
