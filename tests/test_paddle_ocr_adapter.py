@@ -12,7 +12,9 @@ from ocr_pipeline.adapters.paddle_ocr import (
     PaddleOCRAdapter,
     TEXT_DET_LIMIT_SIDE_LEN,
     _parse_structure_result,
+    _table_markdown,
 )
+from ocr_pipeline.adapters.text_layout import markdown_to_plain_text
 from ocr_pipeline.steps.step4_ocr_pages import Step4Error
 
 
@@ -126,7 +128,7 @@ class PaddleOCRAdapterTests(unittest.TestCase):
         )
         self.assertEqual(content.regions[1].bbox, [0.25, 0.25, 0.75, 0.75])
         self.assertIn("## Document title", content.markdown)
-        self.assertIn("<table>", content.markdown)
+        self.assertIn("|  |\n| --- |\n| data |", content.markdown)
         self.assertEqual(content.regions[1].image_kind, None)
 
     def test_out_of_page_layout_bbox_is_rejected(self) -> None:
@@ -144,6 +146,35 @@ class PaddleOCRAdapterTests(unittest.TestCase):
                 width=100,
                 height=100,
             )
+
+    def test_table_markdown_preserves_rows_cells_and_escapes(self) -> None:
+        html = ("<table><tr><th>Tên</th><th>Số</th></tr>"
+                "<tr><td>A | B</td><td>12<br>34</td></tr></table>")
+        self.assertEqual(
+            _table_markdown(html),
+            "| Tên | Số |\n| --- | --- |\n| A \\| B | 12<br>34 |",
+        )
+        self.assertEqual(
+            _table_markdown("<table><tr><td>A</td><td>B</td></tr></table>"),
+            "|  |  |\n| --- | --- |\n| A | B |",
+        )
+        with self.assertRaisesRegex(Step4Error, "Merged table cells"):
+            _table_markdown("<table><tr><td colspan='2'>A</td></tr></table>")
+        with self.assertRaisesRegex(Step4Error, "Incomplete"):
+            _table_markdown("<table><tr><td>A</td></tr>")
+
+    def test_table_literals_and_surrounding_text_are_not_lost(self) -> None:
+        markdown = _table_markdown(
+            "<table><tr><td>**bold** [a](b) &lt;tag&gt; &amp; A|B</td></tr></table>"
+        )
+        self.assertEqual(markdown_to_plain_text(markdown), "**bold** [a](b) <tag> & A|B")
+        for html in (
+            "before<table><tr><td>x</td></tr></table>",
+            "<table><tr><td>x</td></tr></table>after",
+        ):
+            with self.subTest(html=html):
+                with self.assertRaisesRegex(Step4Error, "outside an HTML table cell"):
+                    _table_markdown(html)
 
     def test_diagram_regions_are_marked_as_drawings(self) -> None:
         content = _parse_structure_result(

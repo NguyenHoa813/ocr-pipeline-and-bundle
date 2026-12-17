@@ -24,7 +24,6 @@ from ocr_pipeline.adapters.tesseract_ocr import (
 )
 from ocr_pipeline.adapters.text_layout import (
     TextLine,
-    is_noise_text,
     markdown_from_paragraphs,
     normalize_box,
     normalize_text,
@@ -342,13 +341,15 @@ class VietOCRAdapter:
                         raise Step4Error(
                             f"VietOCR failed on line {line.key}: {exc}"
                         ) from exc
-                    text = normalize_text(_merge_symbol_tokens(
-                        str(prediction),
-                        line.tesseract_text,
-                    ))
+                    text = normalize_text(str(prediction))
+                    if text:
+                        text = normalize_text(_merge_symbol_tokens(
+                            text,
+                            line.tesseract_text,
+                        ))
                     confidence = float(probability) if probability is not None else None
                     source = "vietocr"
-                if is_noise_text(text):
+                if not text:
                     text = line.tesseract_text
                     source = "tesseract-fallback"
                     confidence = None

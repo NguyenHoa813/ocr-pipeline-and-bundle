@@ -71,7 +71,6 @@ def normalize_text(text: str) -> str:
     )
     normalized = re.sub(r"[ \t]+", " ", normalized)
     normalized = re.sub(r"\s+([,.;:!?])", r"\1", normalized)
-    normalized = re.sub(r"(?<=[^\s:]):{2,}", ":", normalized)
     normalized = _CJK_SPACE_PATTERN.sub("", normalized)
     return normalized.strip()
 
@@ -182,7 +181,7 @@ def lines_to_paragraphs(
     return paragraphs
 
 
-def _join_paragraph_text(lines: list[TextLine], language: str) -> str:
+def _join_paragraph_text(lines: list[TextLine]) -> str:
     result = ""
     for line in lines:
         text = normalize_text(line.text)
@@ -191,14 +190,7 @@ def _join_paragraph_text(lines: list[TextLine], language: str) -> str:
         if not result:
             result = text
             continue
-        starts_lower = text[0].islower()
-        if result.endswith("-") and starts_lower:
-            if language in _CJK_LANGUAGES or language == "vi":
-                result = result[:-1].rstrip() + " " + text
-            else:
-                result = result[:-1] + text
-        else:
-            result += "\n" + text
+        result += "\n" + text
     return result
 
 
@@ -206,7 +198,7 @@ def markdown_from_paragraphs(
     paragraphs: list[list[TextLine]],
     language: str = "vi",
 ) -> str:
-    blocks = [_join_paragraph_text(lines, language) for lines in paragraphs]
+    blocks = [_join_paragraph_text(lines) for lines in paragraphs]
     return "\n\n".join(block for block in blocks if block)
 
 

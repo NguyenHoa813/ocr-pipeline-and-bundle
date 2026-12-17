@@ -228,6 +228,16 @@ class Step4Tests(unittest.TestCase):
         self.assertIn("**Âm:** Văn bản 乾。", markdown)
         self.assertEqual((pages / "page-00002.txt").read_text(encoding="utf-8"), source)
 
+    def test_final_markdown_is_not_rewritten_by_local_heuristics(self) -> None:
+        source = "UPPERCASE BODY\n\n| A | B |\n| --- | --- |\n| 1 | 2 |"
+        report, normalized, raw = run_document_ocr(
+            self.batch, "B0012-01-01", FakeOCRAdapter()
+        )
+        normalized[2] = PageOCRContent(source, [], markdown_is_final=True)
+        write_document_ocr(report, normalized, raw, self.output_folder)
+        output = self.output_folder / "pages" / "page-00002.md"
+        self.assertEqual(output.read_text(encoding="utf-8"), source)
+
     def test_layout_heading_and_footer_without_reclassifying_body_text(self) -> None:
         source = "Một tiêu đề\n\nNỘI DUNG BÊN TRÁI\n\nChân trang"
         regions = [

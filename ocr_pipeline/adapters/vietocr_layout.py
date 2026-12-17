@@ -157,6 +157,7 @@ class VietOCRLayoutAdapter:
             language="vi",
             preprocess=True,
             min_text_side=0,
+            render_tables=False,
         )
         self.model_version = (
             f"{self._text_adapter.model_version}; "

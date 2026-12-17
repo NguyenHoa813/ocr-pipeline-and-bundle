@@ -94,13 +94,39 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("reference", type=Path, help="Ground-truth Markdown file (UTF-8)")
     parser.add_argument("prediction", type=Path, help="OCR Markdown file (UTF-8)")
     parser.add_argument("--tokens", action="store_true", help="Include canonical token streams in JSON output")
+    parser.add_argument("--metric", choices=("legacy", "v2"), default="legacy",
+                        help="Use v2 for revised text and structural scores; legacy reproduces old reports")
     args = parser.parse_args(argv)
     try:
-        reference = serialize_markdown(args.reference.read_text(encoding="utf-8-sig"))
-        predicted = serialize_markdown(args.prediction.read_text(encoding="utf-8-sig"))
+        reference_text = args.reference.read_text(encoding="utf-8-sig")
+        predicted_text = args.prediction.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeError) as exc:
         print(f"Error reading Markdown: {exc}", file=sys.stderr)
         return 2
+    if args.metric == "v2":
+        from ocr_pipeline.wnld_v2 import _best_tokens, score
+
+        try:
+            revised: dict[str, object] = {
+                "metric": "experimental-v2.1",
+                "text": score(reference_text, predicted_text),
+                "full": score(reference_text, predicted_text, structural=True),
+            }
+            if args.tokens:
+                for mode in ("text", "full"):
+                    structural = mode == "full"
+                    reference_tokens, prediction_tokens, _, _ = _best_tokens(
+                        reference_text, predicted_text, structural
+                    )
+                    revised[f"{mode}_reference_token_stream"] = reference_tokens
+                    revised[f"{mode}_prediction_token_stream"] = prediction_tokens
+        except ValueError as exc:
+            print(f"Error evaluating Markdown: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(revised, ensure_ascii=True, indent=2))
+        return 0
+    reference = serialize_markdown(reference_text)
+    predicted = serialize_markdown(predicted_text)
     distance = token_edit_distance(predicted, reference)
     wnld = _normalize_distance(distance, len(predicted), len(reference))
     output: dict[str, object] = {

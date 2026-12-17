@@ -40,7 +40,7 @@ class DeepSeekOCRAdapter(ClaudeOCRAdapter):
         self._client = httpx.Client(timeout=600.0, follow_redirects=False)
         self.model_version = model
         self.language = language
-        self.configuration = {"deepseek_model": model}
+        self.configuration = {"deepseek_model": model, "temperature": 0}
 
     def recognize(self, image_path: Path) -> tuple[PageOCRContent, object]:
         image_data = base64.b64encode(page_png(image_path, self.provider_name)).decode("ascii")
@@ -52,6 +52,7 @@ class DeepSeekOCRAdapter(ClaudeOCRAdapter):
                 json={
                     "model": self.model_version,
                     "max_tokens": 8192,
+                    "temperature": 0,
                     "messages": [{
                         "role": "user",
                         "content": [

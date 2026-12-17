@@ -57,6 +57,7 @@ class GeminiOCRAdapter:
         self.configuration = {
             "gemini_model": model,
             "gemini_thinking_level": thinking_level,
+            "temperature": 0,
         }
 
     def recognize(self, image_path: Path) -> tuple[PageOCRContent, object]:
@@ -104,7 +105,7 @@ class GeminiOCRAdapter:
         ).strip()
         if not text:
             raise Step4Error("Gemini OCR response contains no text.", raw)
-        return PageOCRContent(markdown=text, regions=[]), raw
+        return PageOCRContent(markdown=text, regions=[], markdown_is_final=True), raw
 
     @staticmethod
     def token_usage(raw: object) -> dict[str, int | None] | None:

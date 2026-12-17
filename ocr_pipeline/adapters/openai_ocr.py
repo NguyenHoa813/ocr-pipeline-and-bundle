@@ -38,7 +38,7 @@ class OpenAIOCRAdapter:
         self._client = openai.OpenAI(api_key=api_key)
         self.model_version = model
         self.language = language
-        self.configuration = {"openai_model": model}
+        self.configuration = {"openai_model": model, "temperature": 0}
 
     def recognize(self, image_path: Path) -> tuple[PageOCRContent, object]:
         image_data = base64.b64encode(page_png(image_path, "OpenAI")).decode("ascii")
@@ -46,6 +46,7 @@ class OpenAIOCRAdapter:
             response = self._request_policy.call(
                 lambda: self._client.responses.create(
                     model=self.model_version,
+                    temperature=0,
                     input=[{
                         "role": "user",
                         "content": [
@@ -89,7 +90,7 @@ class OpenAIOCRAdapter:
         text = "".join(texts).strip()
         if not text:
             raise Step4Error("OpenAI OCR response contains no text.", raw)
-        return PageOCRContent(markdown=text, regions=[]), raw
+        return PageOCRContent(markdown=text, regions=[], markdown_is_final=True), raw
 
     @staticmethod
     def token_usage(raw: object) -> dict[str, int | None] | None:

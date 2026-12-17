@@ -1,0 +1,1178 @@
+{
+  "seed": 20261208,
+  "minimum_per_category": 5,
+  "random_count": 11,
+  "source_directory": "F:\\ocr-pipeline-and-bundle\\test_sample",
+  "source_files": 341,
+  "unique_pages": 339,
+  "strata": [
+    {
+      "category": "2CotNoiDung",
+      "available_pages": 8,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "anhRatItChu",
+      "available_pages": 27,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "anhVaBangSoLieu",
+      "available_pages": 4,
+      "selected_pages": 4,
+      "target": 5,
+      "shortfall": 1
+    },
+    {
+      "category": "biaSauBenTrong",
+      "available_pages": 14,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "biaTruocBenTrong",
+      "available_pages": 33,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "bieuDo",
+      "available_pages": 19,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "bieuThucToanHoc",
+      "available_pages": 29,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "chatLuongThap",
+      "available_pages": 17,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "chuThichVaTaiLieuThamKhao",
+      "available_pages": 15,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "coKiTuDacBiet",
+      "available_pages": 3,
+      "selected_pages": 3,
+      "target": 5,
+      "shortfall": 2
+    },
+    {
+      "category": "dinhDangLapLai",
+      "available_pages": 42,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "mucLuc",
+      "available_pages": 20,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "phanLonHanTu",
+      "available_pages": 3,
+      "selected_pages": 3,
+      "target": 5,
+      "shortfall": 2
+    },
+    {
+      "category": "vanBan1NgonNgu",
+      "available_pages": 32,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "vanBanTren2NgonNgu",
+      "available_pages": 15,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "vanBanVaBanSoLieu",
+      "available_pages": 5,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "vanBanVaBangSoLieu",
+      "available_pages": 27,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    },
+    {
+      "category": "vanBanXenKeHinhAnh",
+      "available_pages": 28,
+      "selected_pages": 5,
+      "target": 5,
+      "shortfall": 0
+    }
+  ],
+  "stratified": [
+    {
+      "id": "1. Dac_uyn:B0001-01-00006.tif",
+      "book": "1. Dac_uyn",
+      "sha256": "e81f20cdfd33d921e1240cf4ef02054af3b180f28535890d524623f3e8354484",
+      "categories": [
+        "dinhDangLapLai"
+      ],
+      "paths": [
+        "1. Dac_uyn\\dinhDangLapLai\\B0001-01-00006.tif"
+      ]
+    },
+    {
+      "id": "1. Dac_uyn:B0001-01-00007.tif",
+      "book": "1. Dac_uyn",
+      "sha256": "b65fb06b9c9eb74bbe3ff24e621b3bf17cc5fd2342b644b4ccee6184339abc31",
+      "categories": [
+        "mucLuc"
+      ],
+      "paths": [
+        "1. Dac_uyn\\mucLuc\\B0001-01-00007.tif"
+      ]
+    },
+    {
+      "id": "1. Dac_uyn:B0001-01-00011.tif",
+      "book": "1. Dac_uyn",
+      "sha256": "1902ac7519d7de3a72ce788d7a83b36b23d3140fc214d55f876f6286799e61f4",
+      "categories": [
+        "chatLuongThap"
+      ],
+      "paths": [
+        "1. Dac_uyn\\chatLuongThap\\B0001-01-00011.tif"
+      ]
+    },
+    {
+      "id": "1. Dac_uyn:B0001-01-00013.tif",
+      "book": "1. Dac_uyn",
+      "sha256": "203f9a7a822df9e6f42510b432c9754a4d88b324cd3461aab3053725f7ddb2b3",
+      "categories": [
+        "chatLuongThap"
+      ],
+      "paths": [
+        "1. Dac_uyn\\chatLuongThap\\B0001-01-00013.tif"
+      ]
+    },
+    {
+      "id": "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI:B0001-10-00003.tif",
+      "book": "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI",
+      "sha256": "8ba14c0c0953f7a9216e5f55916e65126d6919394bffc165d74a0b5f66a8a6cd",
+      "categories": [
+        "chuThichVaTaiLieuThamKhao"
+      ],
+      "paths": [
+        "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI\\chuThichVaTaiLieuThamKhao\\B0001-10-00003.tif"
+      ]
+    },
+    {
+      "id": "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI:B0001-10-00016.tif",
+      "book": "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI",
+      "sha256": "2168cbbc34ea38277a4e1c066b68ce1e26fdabb8b81e578f390d95acfe9813f4",
+      "categories": [
+        "vanBanXenKeHinhAnh"
+      ],
+      "paths": [
+        "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI\\vanBanXenKeHinhAnh\\B0001-10-00016.tif"
+      ]
+    },
+    {
+      "id": "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI:B0001-10-00019.tif",
+      "book": "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI",
+      "sha256": "ba271c18ed82b2a8ae459c7e6b88b8154033e82d51b1bd74aa307093ab73cab8",
+      "categories": [
+        "vanBanXenKeHinhAnh"
+      ],
+      "paths": [
+        "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI\\vanBanXenKeHinhAnh\\B0001-10-00019.tif"
+      ]
+    },
+    {
+      "id": "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI:B0001-10-00024.tif",
+      "book": "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI",
+      "sha256": "79209cb3b4cb41df062bcb4f77b7a1ae52fce93c80f189da1a0ef8936e2fbcbc",
+      "categories": [
+        "bieuDo"
+      ],
+      "paths": [
+        "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI\\bieuDo\\B0001-10-00024.tif"
+      ]
+    },
+    {
+      "id": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep:B0001-11-00002.tif",
+      "book": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep",
+      "sha256": "fdc66b9f2cebbbfd8e3ef917585c140ac807d5e06e9316825e23464045622339",
+      "categories": [
+        "anhRatItChu"
+      ],
+      "paths": [
+        "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep\\anhRatItChu\\B0001-11-00002.tif"
+      ]
+    },
+    {
+      "id": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep:B0001-11-00005.tif",
+      "book": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep",
+      "sha256": "28e5fbd12cf386157bf4423079dd1107ccf04790a6e1fbb4901beaa26fbcf2a4",
+      "categories": [
+        "dinhDangLapLai"
+      ],
+      "paths": [
+        "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep\\dinhDangLapLai\\B0001-11-00005.tif"
+      ]
+    },
+    {
+      "id": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep:B0001-11-00011.tif",
+      "book": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep",
+      "sha256": "20d1e3d93528b9a2cca8982f1f5b437d9a3c679165d7de336e67924f81824003",
+      "categories": [
+        "vanBanVaBangSoLieu"
+      ],
+      "paths": [
+        "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep\\vanBanVaBangSoLieu\\B0001-11-00011.tif"
+      ]
+    },
+    {
+      "id": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep:B0001-11-00012.tif",
+      "book": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep",
+      "sha256": "355fe27c32edb4b2987e442221d8f073541d95356c586085fc05fa5ad2fb6638",
+      "categories": [
+        "vanBanVaBangSoLieu"
+      ],
+      "paths": [
+        "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep\\vanBanVaBangSoLieu\\B0001-11-00012.tif"
+      ]
+    },
+    {
+      "id": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep:B0001-11-00016.tif",
+      "book": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep",
+      "sha256": "ea9018e70c7d2d2a470771dfb2964dcdb4851f7b42c29f309ec11732bf29aa1c",
+      "categories": [
+        "vanBanVaBangSoLieu"
+      ],
+      "paths": [
+        "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep\\vanBanVaBangSoLieu\\B0001-11-00016.tif"
+      ]
+    },
+    {
+      "id": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep:B0001-11-00019.tif",
+      "book": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep",
+      "sha256": "920c93741227ad255318a1ddf152205d09910ef9ff3e89af71480d94762913fe",
+      "categories": [
+        "2CotNoiDung"
+      ],
+      "paths": [
+        "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep\\2CotNoiDung\\B0001-11-00019.tif"
+      ]
+    },
+    {
+      "id": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep:B0001-11-00021.tif",
+      "book": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep",
+      "sha256": "36e763f36421eeb6cf98e33f328b546a5584edcb0ef3c25e18eac2255a6955e8",
+      "categories": [
+        "chatLuongThap"
+      ],
+      "paths": [
+        "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep\\chatLuongThap\\B0001-11-00021.tif"
+      ]
+    },
+    {
+      "id": "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet:B0001-12-00007.tif",
+      "book": "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet",
+      "sha256": "bcedce95214067b8f88549bdf76592a97523f06b8fc2bfdf3d9f9a1e7c7bd884",
+      "categories": [
+        "vanBanTren2NgonNgu"
+      ],
+      "paths": [
+        "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet\\vanBanTren2NgonNgu\\B0001-12-00007.tif"
+      ]
+    },
+    {
+      "id": "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet:B0001-12-00009.tif",
+      "book": "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet",
+      "sha256": "a9fcba3cb26c35a8d7d6d61c0b05d1e17d21f158206fec4b67fa93504570cc26",
+      "categories": [
+        "2CotNoiDung"
+      ],
+      "paths": [
+        "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet\\2CotNoiDung\\B0001-12-00009.tif"
+      ]
+    },
+    {
+      "id": "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet:B0001-12-00010.tif",
+      "book": "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet",
+      "sha256": "acc52d67886a2fa9452ecdeea9789f293dbf79feda080321be47aeb30add34dc",
+      "categories": [
+        "chatLuongThap"
+      ],
+      "paths": [
+        "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet\\chatLuongThap\\B0001-12-00010.tif"
+      ]
+    },
+    {
+      "id": "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet:B0001-12-00012.tif",
+      "book": "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet",
+      "sha256": "6fedb3b1acf3423c4fe32c086d286b4705dcb9bf63fcc7429a79e1ae527edd73",
+      "categories": [
+        "biaTruocBenTrong"
+      ],
+      "paths": [
+        "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet\\biaTruocBenTrong\\B0001-12-00012.tif"
+      ]
+    },
+    {
+      "id": "13. Toan_Mo:B0001-13-00002.tif",
+      "book": "13. Toan_Mo",
+      "sha256": "23dafb1278e2763ba32386b37c1410c96d5ad7b42465acae7709df2d9dee22ca",
+      "categories": [
+        "chuThichVaTaiLieuThamKhao"
+      ],
+      "paths": [
+        "13. Toan_Mo\\chuThichVaTaiLieuThamKhao\\B0001-13-00002.tif"
+      ]
+    },
+    {
+      "id": "13. Toan_Mo:B0001-13-00008.tif",
+      "book": "13. Toan_Mo",
+      "sha256": "f1abbcf858c3ce030cd7680279fc2067e7b82b7ead2c33bd9e15bf6d7a1d6686",
+      "categories": [
+        "mucLuc"
+      ],
+      "paths": [
+        "13. Toan_Mo\\mucLuc\\B0001-13-00008.tif"
+      ]
+    },
+    {
+      "id": "13. Toan_Mo:B0001-13-00010.tif",
+      "book": "13. Toan_Mo",
+      "sha256": "d7b88fda3767047d8725f073dd9d2a149c72bcf72f19ae7a9614f2f290410492",
+      "categories": [
+        "mucLuc"
+      ],
+      "paths": [
+        "13. Toan_Mo\\mucLuc\\B0001-13-00010.tif"
+      ]
+    },
+    {
+      "id": "13. Toan_Mo:B0001-13-00013.tif",
+      "book": "13. Toan_Mo",
+      "sha256": "4512e0ea2c5855258080412968da5e403ff9322142a81941ea558d0e9e580e50",
+      "categories": [
+        "bieuDo"
+      ],
+      "paths": [
+        "13. Toan_Mo\\bieuDo\\B0001-13-00013.tif"
+      ]
+    },
+    {
+      "id": "13. Toan_Mo:B0001-13-00015.tif",
+      "book": "13. Toan_Mo",
+      "sha256": "f81c3c09e2643e06b6677d170a2d0cb56ffa8909cb1a3d79fdaac7b8d998fd50",
+      "categories": [
+        "bieuDo"
+      ],
+      "paths": [
+        "13. Toan_Mo\\bieuDo\\B0001-13-00015.tif"
+      ]
+    },
+    {
+      "id": "13. Toan_Mo:B0001-13-00022.tif",
+      "book": "13. Toan_Mo",
+      "sha256": "f493c4ca8146a2e59556f525eab95363a49cc164844ac4db9f34c3bd41d74e5e",
+      "categories": [
+        "bieuThucToanHoc"
+      ],
+      "paths": [
+        "13. Toan_Mo\\bieuThucToanHoc\\B0001-13-00022.tif"
+      ]
+    },
+    {
+      "id": "13. Toan_Mo:B0001-13-00034.tif",
+      "book": "13. Toan_Mo",
+      "sha256": "29ed266af1825b01498068526e173313c4e40107e24d9be404101997145a178e",
+      "categories": [
+        "biaSauBenTrong"
+      ],
+      "paths": [
+        "13. Toan_Mo\\biaSauBenTrong\\B0001-13-00034.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00016.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "6ac41688b032bc1cdf027ac9c802dfc0cd4e2e3f050411a12aa6cf3fdc9cce39",
+      "categories": [
+        "coKiTuDacBiet",
+        "vanBanTren2NgonNgu"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\coKiTuDacBiet\\B0001-01-00016.tif",
+        "14. Chu_Dich_Thien_Giai\\vanBanTren2NgonNgu\\B0001-01-00016.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00024.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "c87e1432b2e6dd6ad004942b1ee1d46eb1284982c71c949f099dc5d5cac859e4",
+      "categories": [
+        "coKiTuDacBiet"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\coKiTuDacBiet\\B0001-01-00024.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00025.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "b3bfe9a4bb743af720050ef6c4e4fb975e77dde9d3454aa8c1aa7a15a83db2be",
+      "categories": [
+        "coKiTuDacBiet"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\coKiTuDacBiet\\B0001-01-00025.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00031.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "be591b6ea1711e3dc251431080af4d3fa6b37a5315dfa04cb69edeb8d754a278",
+      "categories": [
+        "anhVaBangSoLieu",
+        "vanBanVaBangSoLieu"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\anhVaBangSoLieu\\B0001-01-00031.tif",
+        "14. Chu_Dich_Thien_Giai\\vanBanVaBangSoLieu\\B0001-01-00031.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00808.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "f211fb19848ff2d457c58a8d82640f4a704da45b09f22d509d782ee5c74652a9",
+      "categories": [
+        "phanLonHanTu"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\phanLonHanTu\\B0001-01-00808.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00827.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "0556d7d78a1897daaf139703ce46bc88bac38d3b08ad95e02b5d60e3b1bca291",
+      "categories": [
+        "phanLonHanTu"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\phanLonHanTu\\B0001-01-00827.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00832.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "954258635a221e26f342e1ff52d9b545eae12eeb88b8acff3394e5059fd54796",
+      "categories": [
+        "phanLonHanTu"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\phanLonHanTu\\B0001-01-00832.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00851.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "9a21e5ecd85777bc30428ed4d17d62030b4c996c1c9cc5932c5b189582b129ec",
+      "categories": [
+        "vanBanXenKeHinhAnh"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\vanBanXenKeHinhAnh\\B0001-01-00851.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00874.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "5aac6a210a5f101b57f3b881aaf38ff7e69c9f99e5b4cf2a84d0c3144a4d5134",
+      "categories": [
+        "chuThichVaTaiLieuThamKhao"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\chuThichVaTaiLieuThamKhao\\B0001-01-00874.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00875.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "146ad4788a80b4fb707a0644e6c1787246d67a51a987850b227dae860ff1ebff",
+      "categories": [
+        "chuThichVaTaiLieuThamKhao"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\chuThichVaTaiLieuThamKhao\\B0001-01-00875.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00877.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "674dd84bb7ab6dbffc39bf7324fb052f03f9bc96f8d9d0527b4a23e8e61aae26",
+      "categories": [
+        "mucLuc"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\mucLuc\\B0001-01-00877.tif"
+      ]
+    },
+    {
+      "id": "2. Do_Vui_Tri_Tue:B0001-02-00003.tif",
+      "book": "2. Do_Vui_Tri_Tue",
+      "sha256": "e9b47b586f2d9ad4331785f1c72f22f3f87c51b30a3a6564cdbb43dc397f9de4",
+      "categories": [
+        "anhRatItChu"
+      ],
+      "paths": [
+        "2. Do_Vui_Tri_Tue\\anhRatItChu\\B0001-02-00003.tif"
+      ]
+    },
+    {
+      "id": "2. Do_Vui_Tri_Tue:B0001-02-00004.tif",
+      "book": "2. Do_Vui_Tri_Tue",
+      "sha256": "2223707cae6e0225af4facc0dc390cd3f7b8ca3a312d6d8804f4732f0913466d",
+      "categories": [
+        "anhRatItChu"
+      ],
+      "paths": [
+        "2. Do_Vui_Tri_Tue\\anhRatItChu\\B0001-02-00004.tif"
+      ]
+    },
+    {
+      "id": "2. Do_Vui_Tri_Tue:B0001-02-00011.tif",
+      "book": "2. Do_Vui_Tri_Tue",
+      "sha256": "5412be92517550e6381fe78f2f58c7e23bc757a4a635bbb342532797bb5b45d3",
+      "categories": [
+        "bieuThucToanHoc"
+      ],
+      "paths": [
+        "2. Do_Vui_Tri_Tue\\bieuThucToanHoc\\B0001-02-00011.tif"
+      ]
+    },
+    {
+      "id": "2. Do_Vui_Tri_Tue:B0001-02-00016.tif",
+      "book": "2. Do_Vui_Tri_Tue",
+      "sha256": "c099b4116a3456b03856216766efb620d73c889eb478d2a9dd15b731c1cca201",
+      "categories": [
+        "biaSauBenTrong"
+      ],
+      "paths": [
+        "2. Do_Vui_Tri_Tue\\biaSauBenTrong\\B0001-02-00016.tif"
+      ]
+    },
+    {
+      "id": "3. Tu_Dien_Toan_Hoc_Nga_Viet:B0001-03-00006.tif",
+      "book": "3. Tu_Dien_Toan_Hoc_Nga_Viet",
+      "sha256": "e4ea67f9676565ce5fd4cdcb485b083adda82912cb8905ee7f891136ab0a4034",
+      "categories": [
+        "vanBan1NgonNgu"
+      ],
+      "paths": [
+        "3. Tu_Dien_Toan_Hoc_Nga_Viet\\vanBan1NgonNgu\\B0001-03-00006.tif"
+      ]
+    },
+    {
+      "id": "3. Tu_Dien_Toan_Hoc_Nga_Viet:B0001-03-00011.tif",
+      "book": "3. Tu_Dien_Toan_Hoc_Nga_Viet",
+      "sha256": "f6bfeb458bad88ebb0a489d3761fcd9fd7289bcf396ce714dbdf9c26e190503e",
+      "categories": [
+        "vanBanTren2NgonNgu"
+      ],
+      "paths": [
+        "3. Tu_Dien_Toan_Hoc_Nga_Viet\\vanBanTren2NgonNgu\\B0001-03-00011.tif"
+      ]
+    },
+    {
+      "id": "3. Tu_Dien_Toan_Hoc_Nga_Viet:B0001-03-00012.tif",
+      "book": "3. Tu_Dien_Toan_Hoc_Nga_Viet",
+      "sha256": "3bccfca330aec796cca30a2918b19175264d16d66d356510a4c0bb51ac7f01d7",
+      "categories": [
+        "vanBanTren2NgonNgu"
+      ],
+      "paths": [
+        "3. Tu_Dien_Toan_Hoc_Nga_Viet\\vanBanTren2NgonNgu\\B0001-03-00012.tif"
+      ]
+    },
+    {
+      "id": "3. Tu_Dien_Toan_Hoc_Nga_Viet:B0001-03-00013.tif",
+      "book": "3. Tu_Dien_Toan_Hoc_Nga_Viet",
+      "sha256": "1c297aa22421827b32b8b2f6ffe12a2414c74ceb0ce73e481ceed81ab8feee3a",
+      "categories": [
+        "2CotNoiDung"
+      ],
+      "paths": [
+        "3. Tu_Dien_Toan_Hoc_Nga_Viet\\2CotNoiDung\\B0001-03-00013.tif"
+      ]
+    },
+    {
+      "id": "3. Tu_Dien_Toan_Hoc_Nga_Viet:B0001-03-00015.tif",
+      "book": "3. Tu_Dien_Toan_Hoc_Nga_Viet",
+      "sha256": "a83e9874a7a85c47ec598b285b076589e3bc68b84a0e1469caf8f7db5c13dfe9",
+      "categories": [
+        "2CotNoiDung"
+      ],
+      "paths": [
+        "3. Tu_Dien_Toan_Hoc_Nga_Viet\\2CotNoiDung\\B0001-03-00015.tif"
+      ]
+    },
+    {
+      "id": "3. Tu_Dien_Toan_Hoc_Nga_Viet:B0001-03-00016.tif",
+      "book": "3. Tu_Dien_Toan_Hoc_Nga_Viet",
+      "sha256": "3f0e8f2feaa744b1e8892736575326cb34f61377ef80ccdc704ccb1d7e7a8c91",
+      "categories": [
+        "2CotNoiDung"
+      ],
+      "paths": [
+        "3. Tu_Dien_Toan_Hoc_Nga_Viet\\2CotNoiDung\\B0001-03-00016.tif"
+      ]
+    },
+    {
+      "id": "3. Tu_Dien_Toan_Hoc_Nga_Viet:B0001-03-00025.tif",
+      "book": "3. Tu_Dien_Toan_Hoc_Nga_Viet",
+      "sha256": "a23fec3c55942fe261afc28bec4c2330171c272247e3119120a755c705e47aa9",
+      "categories": [
+        "biaSauBenTrong"
+      ],
+      "paths": [
+        "3. Tu_Dien_Toan_Hoc_Nga_Viet\\biaSauBenTrong\\B0001-03-00025.tif"
+      ]
+    },
+    {
+      "id": "4. Hinh_Hoc_Giai_Tri:B0001-04-00003.tif",
+      "book": "4. Hinh_Hoc_Giai_Tri",
+      "sha256": "deac994e5d82a5f8be23c566e55d3296ac15d6d73e7223e7d18e736d1cc0a6e8",
+      "categories": [
+        "anhRatItChu"
+      ],
+      "paths": [
+        "4. Hinh_Hoc_Giai_Tri\\anhRatItChu\\B0001-04-00003.tif"
+      ]
+    },
+    {
+      "id": "4. Hinh_Hoc_Giai_Tri:B0001-04-00005.tif",
+      "book": "4. Hinh_Hoc_Giai_Tri",
+      "sha256": "4aa48765918e004ccebae503ac7c808ec630e1b68d4425934ae3f722d7b14fb9",
+      "categories": [
+        "anhRatItChu"
+      ],
+      "paths": [
+        "4. Hinh_Hoc_Giai_Tri\\anhRatItChu\\B0001-04-00005.tif"
+      ]
+    },
+    {
+      "id": "4. Hinh_Hoc_Giai_Tri:B0001-04-00010.tif",
+      "book": "4. Hinh_Hoc_Giai_Tri",
+      "sha256": "171980b6e18a9de6a622db814f236e726c3387aad38d3a88130ff3f290855880",
+      "categories": [
+        "vanBan1NgonNgu"
+      ],
+      "paths": [
+        "4. Hinh_Hoc_Giai_Tri\\vanBan1NgonNgu\\B0001-04-00010.tif"
+      ]
+    },
+    {
+      "id": "4. Hinh_Hoc_Giai_Tri:B0001-04-00012.tif",
+      "book": "4. Hinh_Hoc_Giai_Tri",
+      "sha256": "4ca431cc9f3c7f6bd8dba4895740d95ee89472608ff9581330abb8f88b944609",
+      "categories": [
+        "vanBan1NgonNgu"
+      ],
+      "paths": [
+        "4. Hinh_Hoc_Giai_Tri\\vanBan1NgonNgu\\B0001-04-00012.tif"
+      ]
+    },
+    {
+      "id": "4. Hinh_Hoc_Giai_Tri:B0001-04-00022.tif",
+      "book": "4. Hinh_Hoc_Giai_Tri",
+      "sha256": "c77f87dbcf526aeda6a503fb59544bcc41ab7713143b6b8286b8fac53cefba19",
+      "categories": [
+        "bieuThucToanHoc"
+      ],
+      "paths": [
+        "4. Hinh_Hoc_Giai_Tri\\bieuThucToanHoc\\B0001-04-00022.tif"
+      ]
+    },
+    {
+      "id": "4. Hinh_Hoc_Giai_Tri:B0001-04-00023.tif",
+      "book": "4. Hinh_Hoc_Giai_Tri",
+      "sha256": "a445a56d042c4b3ad6ed8d537cfcd12f438ac572efbc99b9149ef2dbeae009db",
+      "categories": [
+        "bieuThucToanHoc"
+      ],
+      "paths": [
+        "4. Hinh_Hoc_Giai_Tri\\bieuThucToanHoc\\B0001-04-00023.tif"
+      ]
+    },
+    {
+      "id": "4. Hinh_Hoc_Giai_Tri:B0001-04-00029.tif",
+      "book": "4. Hinh_Hoc_Giai_Tri",
+      "sha256": "6af961f519bc1b9948ca66bec0d8251a0f2f3d6c0d347ec5e0de39170ca748f0",
+      "categories": [
+        "biaTruocBenTrong"
+      ],
+      "paths": [
+        "4. Hinh_Hoc_Giai_Tri\\biaTruocBenTrong\\B0001-04-00029.tif"
+      ]
+    },
+    {
+      "id": "4. Hinh_Hoc_Giai_Tri:B0001-04-00030.tif",
+      "book": "4. Hinh_Hoc_Giai_Tri",
+      "sha256": "d7d6d071e29f349bf929244f211fb6f51ca1b62c28e0603c17b1f8e7e5787020",
+      "categories": [
+        "biaTruocBenTrong"
+      ],
+      "paths": [
+        "4. Hinh_Hoc_Giai_Tri\\biaTruocBenTrong\\B0001-04-00030.tif"
+      ]
+    },
+    {
+      "id": "4. Hinh_Hoc_Giai_Tri:B0001-04-00032.tif",
+      "book": "4. Hinh_Hoc_Giai_Tri",
+      "sha256": "c4ba74c18ee8936cd44cdff88a7cab21bf53c51a1109484b5b2c52cd11328587",
+      "categories": [
+        "biaSauBenTrong"
+      ],
+      "paths": [
+        "4. Hinh_Hoc_Giai_Tri\\biaSauBenTrong\\B0001-04-00032.tif"
+      ]
+    },
+    {
+      "id": "5. Tu_Dien_Nga_Viet_Ve_Cac_Nhom_Tu_Kho_Trong_Van_KH_KT:B0001-05-00010.tif",
+      "book": "5. Tu_Dien_Nga_Viet_Ve_Cac_Nhom_Tu_Kho_Trong_Van_KH_KT",
+      "sha256": "dbb1222593ed292212edf0ef246293c5b8f75ba9ae6eff4f2526a6baa08c82e2",
+      "categories": [
+        "vanBanTren2NgonNgu"
+      ],
+      "paths": [
+        "5. Tu_Dien_Nga_Viet_Ve_Cac_Nhom_Tu_Kho_Trong_Van_KH_KT\\vanBanTren2NgonNgu\\B0001-05-00010.tif"
+      ]
+    },
+    {
+      "id": "5. Tu_Dien_Nga_Viet_Ve_Cac_Nhom_Tu_Kho_Trong_Van_KH_KT:B0001-05-00016.tif",
+      "book": "5. Tu_Dien_Nga_Viet_Ve_Cac_Nhom_Tu_Kho_Trong_Van_KH_KT",
+      "sha256": "fc9ac2589849d48b1128a4405c5b547c2e354259c7980a4368d811576fb5d63e",
+      "categories": [
+        "chatLuongThap"
+      ],
+      "paths": [
+        "5. Tu_Dien_Nga_Viet_Ve_Cac_Nhom_Tu_Kho_Trong_Van_KH_KT\\chatLuongThap\\B0001-05-00016.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00004.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "0a904917475587624ace6f44f4421da2625107c0299c36eff430a3d3a50e2298",
+      "categories": [
+        "anhVaBangSoLieu"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\anhVaBangSoLieu\\B0001-06-00004.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00005.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "0db9cdd9599e02cdcc3472715aace2b70485ea35bcaeba34dbf1df4051b282e4",
+      "categories": [
+        "anhVaBangSoLieu"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\anhVaBangSoLieu\\B0001-06-00005.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00006.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "7643921c7f54248cff8238885fa5b9e5d7c3ada609192b72a635bb8ee111766c",
+      "categories": [
+        "anhVaBangSoLieu"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\anhVaBangSoLieu\\B0001-06-00006.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00007.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "5cd02c761b6df33ce62713a600ecbe496e3ba825f44c9bf284716afcfc84d0c2",
+      "categories": [
+        "chuThichVaTaiLieuThamKhao"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\chuThichVaTaiLieuThamKhao\\B0001-06-00007.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00033.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "807d8c493ec33aaca00647e85bb359e75d86981dfbea20facba7c70935029544",
+      "categories": [
+        "vanBanVaBangSoLieu"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\vanBanVaBangSoLieu\\B0001-06-00033.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00034.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "c6733e6a65541f2055f2dc1b4bc902ea69c23f8f2849cbe09ca6b292bdcd2344",
+      "categories": [
+        "vanBanXenKeHinhAnh"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\vanBanXenKeHinhAnh\\B0001-06-00034.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00035.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "9e1097dfe13bf6f2f3f37b972b1f816e8e133527667b1de34d726e9993a8b2a2",
+      "categories": [
+        "vanBanXenKeHinhAnh"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\vanBanXenKeHinhAnh\\B0001-06-00035.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00039.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "1f533d8895d09488e2cd13230c93b7e916dbbbea34e1806d55b3bd9be1fd319e",
+      "categories": [
+        "bieuDo"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\bieuDo\\B0001-06-00039.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00040.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "a46c0e0ccd847cfb19a7701730ad23f6e953744e48eb0108b70dd6658643dde5",
+      "categories": [
+        "bieuDo"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\bieuDo\\B0001-06-00040.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00045.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "76ab10f54a7f3ff0a4049ba08a15afbb5e38e5b74d47f4710197db515d68ab69",
+      "categories": [
+        "bieuThucToanHoc"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\bieuThucToanHoc\\B0001-06-00045.tif"
+      ]
+    },
+    {
+      "id": "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh:B0001-07-00001.tif",
+      "book": "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh",
+      "sha256": "8c59c3eea0bc79d1dfe6bc73c2d0f43d1c1573c4ea63bb9e2e8214e77a8f751c",
+      "categories": [
+        "dinhDangLapLai"
+      ],
+      "paths": [
+        "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh\\dinhDangLapLai\\B0001-07-00001.tif"
+      ]
+    },
+    {
+      "id": "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh:B0001-07-00002.tif",
+      "book": "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh",
+      "sha256": "d0822f3574423add48e8cf56d299811b9f56b2ed3c96ce75755a344778390d74",
+      "categories": [
+        "dinhDangLapLai"
+      ],
+      "paths": [
+        "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh\\dinhDangLapLai\\B0001-07-00002.tif"
+      ]
+    },
+    {
+      "id": "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh:B0001-07-00005.tif",
+      "book": "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh",
+      "sha256": "a32dc9fd2731e91800fca4d000c1c72090b8a75493f12f68bc9f1503245a69ec",
+      "categories": [
+        "mucLuc"
+      ],
+      "paths": [
+        "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh\\mucLuc\\B0001-07-00005.tif"
+      ]
+    },
+    {
+      "id": "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh:B0001-07-00018.tif",
+      "book": "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh",
+      "sha256": "25052607408bf9742a70e03ab16f7273fc946beea4e2684bc696e86340566464",
+      "categories": [
+        "biaTruocBenTrong"
+      ],
+      "paths": [
+        "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh\\biaTruocBenTrong\\B0001-07-00018.tif"
+      ]
+    },
+    {
+      "id": "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh:B0001-07-00019.tif",
+      "book": "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh",
+      "sha256": "16f28b00f61f633a6858169fe701d3eae93cee5b4c80325a83976233b5754814",
+      "categories": [
+        "biaSauBenTrong"
+      ],
+      "paths": [
+        "7. Meo_Canh_Tranh_Va_Gianh_Chien_Thang_Trong_Kinh_Doanh\\biaSauBenTrong\\B0001-07-00019.tif"
+      ]
+    },
+    {
+      "id": "8. Nhung_Tri_Tue_Hon_Nguoi:B0001-08-00010.tif",
+      "book": "8. Nhung_Tri_Tue_Hon_Nguoi",
+      "sha256": "bade60e02683c9db6b718f95896e9d7061b732187a0066c64c1ac555aa2959ec",
+      "categories": [
+        "vanBan1NgonNgu"
+      ],
+      "paths": [
+        "8. Nhung_Tri_Tue_Hon_Nguoi\\vanBan1NgonNgu\\B0001-08-00010.tif"
+      ]
+    },
+    {
+      "id": "9. Chan_Thuong_Chinh_Hinh:B0001-09-00003.tif",
+      "book": "9. Chan_Thuong_Chinh_Hinh",
+      "sha256": "a3e4058882be049ec708e766e293ccec116a469093b534a2521c69f4c25d77cb",
+      "categories": [
+        "dinhDangLapLai"
+      ],
+      "paths": [
+        "9. Chan_Thuong_Chinh_Hinh\\dinhDangLapLai\\B0001-09-00003.tif"
+      ]
+    },
+    {
+      "id": "9. Chan_Thuong_Chinh_Hinh:B0001-09-00006.tif",
+      "book": "9. Chan_Thuong_Chinh_Hinh",
+      "sha256": "6128a4a384474938ea5d19854149fd861ed8a95d3bfe7df6f1a3fdf6ff2ac0fc",
+      "categories": [
+        "vanBanVaBanSoLieu"
+      ],
+      "paths": [
+        "9. Chan_Thuong_Chinh_Hinh\\vanBanVaBanSoLieu\\B0001-09-00006.tif"
+      ]
+    },
+    {
+      "id": "9. Chan_Thuong_Chinh_Hinh:B0001-09-00007.tif",
+      "book": "9. Chan_Thuong_Chinh_Hinh",
+      "sha256": "5be8ca6b65c786c40658a0b64d8408fe3c6618ec60f4f1788fb6a2ed9e589c41",
+      "categories": [
+        "vanBan1NgonNgu"
+      ],
+      "paths": [
+        "9. Chan_Thuong_Chinh_Hinh\\vanBan1NgonNgu\\B0001-09-00007.tif"
+      ]
+    },
+    {
+      "id": "9. Chan_Thuong_Chinh_Hinh:B0001-09-00009.tif",
+      "book": "9. Chan_Thuong_Chinh_Hinh",
+      "sha256": "49c48b148882717cc731337ae0bfaf152b3e851fc31957bafe42db870f4d27b9",
+      "categories": [
+        "vanBanVaBanSoLieu"
+      ],
+      "paths": [
+        "9. Chan_Thuong_Chinh_Hinh\\vanBanVaBanSoLieu\\B0001-09-00009.tif"
+      ]
+    },
+    {
+      "id": "9. Chan_Thuong_Chinh_Hinh:B0001-09-00010.tif",
+      "book": "9. Chan_Thuong_Chinh_Hinh",
+      "sha256": "0031b82f792a27174eaa8c2287892f65ea64f44ae3d1ce675942f058a54d0c94",
+      "categories": [
+        "vanBanVaBanSoLieu"
+      ],
+      "paths": [
+        "9. Chan_Thuong_Chinh_Hinh\\vanBanVaBanSoLieu\\B0001-09-00010.tif"
+      ]
+    },
+    {
+      "id": "9. Chan_Thuong_Chinh_Hinh:B0001-09-00011.tif",
+      "book": "9. Chan_Thuong_Chinh_Hinh",
+      "sha256": "f88620555f79da9a2f6ff05f44a71b6f9209834ae23a3eb540d3db304ef896b9",
+      "categories": [
+        "vanBanVaBanSoLieu"
+      ],
+      "paths": [
+        "9. Chan_Thuong_Chinh_Hinh\\vanBanVaBanSoLieu\\B0001-09-00011.tif"
+      ]
+    },
+    {
+      "id": "9. Chan_Thuong_Chinh_Hinh:B0001-09-00012.tif",
+      "book": "9. Chan_Thuong_Chinh_Hinh",
+      "sha256": "8c45ea869ce5d0204fce28c3feb7da2779e23284241143019bdea732e9800a10",
+      "categories": [
+        "vanBanVaBanSoLieu"
+      ],
+      "paths": [
+        "9. Chan_Thuong_Chinh_Hinh\\vanBanVaBanSoLieu\\B0001-09-00012.tif"
+      ]
+    },
+    {
+      "id": "9. Chan_Thuong_Chinh_Hinh:B0001-09-00021.tif",
+      "book": "9. Chan_Thuong_Chinh_Hinh",
+      "sha256": "a3713d2f1e6c997b0a68d8e0295f87c271173b77dca7be44f9b2eb9e2f372378",
+      "categories": [
+        "biaTruocBenTrong"
+      ],
+      "paths": [
+        "9. Chan_Thuong_Chinh_Hinh\\biaTruocBenTrong\\B0001-09-00021.tif"
+      ]
+    }
+  ],
+  "random_from_remainder": [
+    {
+      "id": "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI:B0001-10-00021.tif",
+      "book": "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI",
+      "sha256": "e0c0f35a0b6a3dd99de4370589468f523a6fdd525771ea31dc49f39a164a6509",
+      "categories": [
+        "bieuDo"
+      ],
+      "paths": [
+        "10. Cong_Nghe_The_Gioi_Dau_The_Ki_XXI\\bieuDo\\B0001-10-00021.tif"
+      ]
+    },
+    {
+      "id": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep:B0001-11-00017.tif",
+      "book": "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep",
+      "sha256": "8546c6330c5cf516308c538b49af3724e87d58d2ee4bfc8f2c27fa888ae4c5d3",
+      "categories": [
+        "bieuDo"
+      ],
+      "paths": [
+        "11. Kinh_Nghiem_Cua_Nhat_Ban_Ve_Quan_Li_Doanh_Nghiep\\bieuDo\\B0001-11-00017.tif"
+      ]
+    },
+    {
+      "id": "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet:B0001-12-00016.tif",
+      "book": "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet",
+      "sha256": "e6c46b15274f9f2a0b6c4429618a73d3cf0b88e217e4201f690c73f796a7870d",
+      "categories": [
+        "biaSauBenTrong"
+      ],
+      "paths": [
+        "12. Tu_Dien_Ki_Thuat_Tong_Hop_Anh_Viet\\biaSauBenTrong\\B0001-12-00016.tif"
+      ]
+    },
+    {
+      "id": "13. Toan_Mo:B0001-13-00030.tif",
+      "book": "13. Toan_Mo",
+      "sha256": "151c9cbb48dfdcf08bf2ee15d5d19313992d1a7a970a692b604c761e8b2ff3d3",
+      "categories": [
+        "biaTruocBenTrong"
+      ],
+      "paths": [
+        "13. Toan_Mo\\biaTruocBenTrong\\B0001-13-00030.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00041.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "4689afea1d0ba74d13c0ab01227c260665db125095dfcec2d65749f5944c7a4e",
+      "categories": [
+        "vanBanTren2NgonNgu"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\vanBanTren2NgonNgu\\B0001-01-00041.tif"
+      ]
+    },
+    {
+      "id": "14. Chu_Dich_Thien_Giai:B0001-01-00053.tif",
+      "book": "14. Chu_Dich_Thien_Giai",
+      "sha256": "631b541693f6d3bf6d12d4a537094179b3ec9fbf36f7699d4f9196a58f61bd5f",
+      "categories": [
+        "dinhDangLapLai"
+      ],
+      "paths": [
+        "14. Chu_Dich_Thien_Giai\\dinhDangLapLai\\B0001-01-00053.tif"
+      ]
+    },
+    {
+      "id": "3. Tu_Dien_Toan_Hoc_Nga_Viet:B0001-03-00018.tif",
+      "book": "3. Tu_Dien_Toan_Hoc_Nga_Viet",
+      "sha256": "446570f7bdda7892bd3a8e485b90b389f237a9bb6f1f0456255c1ed35fa52079",
+      "categories": [
+        "bieuThucToanHoc"
+      ],
+      "paths": [
+        "3. Tu_Dien_Toan_Hoc_Nga_Viet\\bieuThucToanHoc\\B0001-03-00018.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00018.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "995c9d4cc9d4e42e17ecabd5809fe6a07632876ab7186c04fe3d7b1f2fad3a65",
+      "categories": [
+        "vanBanVaBangSoLieu"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\vanBanVaBangSoLieu\\B0001-06-00018.tif"
+      ]
+    },
+    {
+      "id": "6. Quan_Tri_Du_An:B0001-06-00038.tif",
+      "book": "6. Quan_Tri_Du_An",
+      "sha256": "09028947e5aa3e1cc33649b2d23a8cc1b19510239e74ee6e81edb6fa27db37c1",
+      "categories": [
+        "bieuDo"
+      ],
+      "paths": [
+        "6. Quan_Tri_Du_An\\bieuDo\\B0001-06-00038.tif"
+      ]
+    },
+    {
+      "id": "8. Nhung_Tri_Tue_Hon_Nguoi:B0001-08-00002.tif",
+      "book": "8. Nhung_Tri_Tue_Hon_Nguoi",
+      "sha256": "f91106725ffb656a0256165fe1e4d31cb63018695104b65d5bb5831f11f29745",
+      "categories": [
+        "anhRatItChu"
+      ],
+      "paths": [
+        "8. Nhung_Tri_Tue_Hon_Nguoi\\anhRatItChu\\B0001-08-00002.tif"
+      ]
+    },
+    {
+      "id": "9. Chan_Thuong_Chinh_Hinh:B0001-09-00008.tif",
+      "book": "9. Chan_Thuong_Chinh_Hinh",
+      "sha256": "6a70df1fba456467a161c0887bb58a5be1eef396cb1f98bc4e27dbe4ade391c7",
+      "categories": [
+        "vanBan1NgonNgu"
+      ],
+      "paths": [
+        "9. Chan_Thuong_Chinh_Hinh\\vanBan1NgonNgu\\B0001-09-00008.tif"
+      ]
+    }
+  ]
+}

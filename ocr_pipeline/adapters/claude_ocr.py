@@ -41,7 +41,7 @@ class ClaudeOCRAdapter:
         self._client = anthropic.Anthropic(api_key=api_key)
         self.model_version = model
         self.language = language
-        self.configuration = {"claude_model": model}
+        self.configuration = {"claude_model": model, "temperature": 0}
 
     def recognize(self, image_path: Path) -> tuple[PageOCRContent, object]:
         image_data = base64.b64encode(page_png(image_path, self.provider_name)).decode("ascii")
@@ -50,6 +50,7 @@ class ClaudeOCRAdapter:
                 lambda: self._client.messages.create(
                     model=self.model_version,
                     max_tokens=8192,
+                    temperature=0,
                     messages=[{
                         "role": "user",
                         "content": [
@@ -90,7 +91,7 @@ class ClaudeOCRAdapter:
         ).strip()
         if not text:
             raise Step4Error(f"{self.provider_name} OCR response contains no text.", raw)
-        return PageOCRContent(markdown=text, regions=[])
+        return PageOCRContent(markdown=text, regions=[], markdown_is_final=True)
 
     @staticmethod
     def token_usage(raw: object) -> dict[str, int | None] | None:

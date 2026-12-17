@@ -187,7 +187,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--language",
         default="vi",
         help="Language supported by the selected model (vietocr: vi or "
-        "vi+zh-Hant; tesseract: vi, vi+zh-Hant, zh-Hant, fr, en).",
+        "vi+zh-Hant; tesseract: vi, vi+zh-Hant, zh-Hant, zh-Hans, fr, en, ru, auto; "
+        "multilingual: auto or a Tesseract language; API models also support auto).",
     )
     ocr.add_argument(
         "--gemini-model",

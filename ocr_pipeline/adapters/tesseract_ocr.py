@@ -13,7 +13,6 @@ from ocr_pipeline.adapters.preprocess import (
 from ocr_pipeline.adapters.text_layout import (
     TextBox,
     TextLine,
-    is_noise_text,
     join_text_boxes,
     markdown_from_paragraphs,
     normalize_box,
@@ -32,6 +31,9 @@ _LANGUAGES = {
     "zh-Hant": "chi_tra",
     "fr": "fra",
     "en": "eng",
+    "ru": "rus",
+    "zh-Hans": "chi_sim",
+    "auto": "vie+eng+fra+rus+chi_sim+chi_tra",
 }
 TESSERACT_CONFIG = (
     "--oem 1 --psm 3 "
@@ -105,10 +107,6 @@ def _normalize_tesseract_result(
     if len(lengths) != 1:
         raise Step4Error("Tesseract returned mismatched TSV columns.")
 
-    has_confidence = isinstance(data.get("conf"), (list, tuple)) and len(
-        data["conf"]
-    ) == len(data["text"])
-
     line_order: list[tuple[int, int, int]] = []
     line_boxes: dict[tuple[int, int, int], list[TextBox]] = {}
     paragraph_of_line: dict[tuple[int, int, int], tuple[int, int]] = {}
@@ -116,13 +114,6 @@ def _normalize_tesseract_result(
         text = normalize_text(value) if isinstance(value, str) else ""
         if not text:
             continue
-        if has_confidence and is_noise_text(text):
-            try:
-                confidence = float(data["conf"][index])
-            except (OverflowError, TypeError, ValueError):
-                confidence = None
-            if confidence is not None and confidence < 50:
-                continue
         line_key = (
             _integer(data["block_num"][index], "block number", index),
             _integer(data["par_num"][index], "paragraph number", index),

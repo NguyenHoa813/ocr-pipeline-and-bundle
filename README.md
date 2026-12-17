@@ -29,8 +29,25 @@ ground-truth Markdown file against one OCR Markdown file; it is not an
 ```powershell
 .\.venv\Scripts\python.exe -m ocr_pipeline.wnld `
   ".\ground-truth.md" `
-  ".\ocr-output.md"
+  ".\ocr-output.md" --metric v2
 ```
+
+With `--metric v2`, the JSON contains separate `text` and `full` scores and
+the version identifier `experimental-v2.1`. Add `--tokens` to inspect both
+token streams for the reference variant selected by the score. See the batch
+evaluation section below for normalization rules and validation limitations.
+
+The following legacy command preserves the original metric and output format
+for reproducing historical results; it is the default when `--metric` is
+omitted:
+
+```powershell
+.\.venv\Scripts\python.exe -m ocr_pipeline.wnld `
+  ".\ground-truth.md" `
+  ".\ocr-output.md" --metric legacy
+```
+
+For legacy scoring:
 
 The JSON output gives token counts, edit distance, `wnld` (lower is better),
 and `wnls` (1 - W-NLD), both as decimals in `[0, 1]`. Multiply by 100 for
@@ -95,6 +112,159 @@ The denominator is the larger token count, not the reference count. For
 example, `Total invoice amount` versus `Total invoce amout` has 2 edits over
 5 tokens (including `[P]` and `[/P]`), so W-NLD = 0.4. Runtime is
 O(n*m), with O(min(n,m)) distance memory; large documents can take time.
+
+## Experimental batch evaluation (v2)
+
+The `legacy` metric reproduces historical reports and remains the CLI default;
+explicitly select `--metric v2` for the corrected metric. V2.1 scores are
+**not comparable** to legacy or earlier experimental v2 scores. The 23 audit
+Appendix C examples are regression-tested, but an independently reviewed GT
+set is still necessary before using scores to choose an OCR engine.
+
+V2 reports lexical (`text`) and lexical-plus-structure (`full`) scores
+separately. It applies NFKC, removes U+200B and U+FEFF, normalizes quote and
+dash variants, fullwidth punctuation and numeric superscript footnotes,
+canonicalizes a single tone mark within a contiguous Latin vowel run, and
+tokenizes Han characters individually. Runs of at least three periods, middle
+dots or underscores are removed everywhere, including genuine ellipses; this
+is the audit's convention, not a way to measure punctuation fidelity.
+Ordered-list numbers **and delimiters**, HTML text and table cells are retained;
+Markdown image alt text is excluded. An outer Markdown code fence is stripped.
+Text mode omits structural tags, while full mode assigns each tag the same
+edit cost as a word. Thus the audit's `QUẺ BẮC` example is 80% in full mode
+(including paragraph tags) and 66.7% in text mode. Parsing still follows
+Markdown: literal Markdown characters must be escaped. Tone normalization
+is an approximation and may affect non-Vietnamese text.
+
+Mark optional **reference-only** headers/footers using
+`<!--opt-->...<!--/opt-->`, inline or on separate lines. Each entire block is
+either retained or removed; the variant yielding the lowest normalized
+distance is selected, then ordinary `max(reference length, prediction
+length)` normalization applies. The selected reference token count and stream
+are reported. Nested, unmatched, or more than 10 optional blocks fail
+evaluation; evaluating many blocks takes exponential time. Unmarked material
+in predictions remains scored.
+
+Create one JSON manifest per frozen dataset, with one entry per **unique
+physical page**, a globally unique book-and-page ID, all applicable categories,
+and an explicit result for every engine. Paths are relative to the manifest.
+Calculate the SHA-256 from the approved GT file, for example:
+
+```powershell
+(Get-FileHash -Algorithm SHA256 ".\groundtruth\book-001.md").Hash.ToLower()
+```
+
+Manifest example (`sha256` must be replaced with the actual hash):
+
+```json
+{
+  "metadata": {"annotation_version": "1", "model_ids": {"claude": "<model-id>"}},
+  "pages": [
+    {
+      "id": "book-001",
+      "reference": "groundtruth\\book-001.md",
+      "sha256": "<64-character SHA-256>",
+      "categories": ["table", "illustration"],
+      "predictions": {
+        "claude": {"status": "ok", "path": "claude\\book-001.md"},
+        "gemini": {"status": "failed", "error": "API timeout"}
+      }
+    }
+  ]
+}
+```
+
+```powershell
+.\.venv\Scripts\python.exe -m ocr_pipeline.evaluate_batch `
+  ".\evaluation\manifest.json" --output ".\evaluation\report-v2" --seed 2026
+```
+
+The output directory must not already exist. `pages.csv` records status,
+failure reason, file hashes, edit counts and per-page scores. For Han-containing
+references it also reports CER: edit distance over normalized lexical Unicode
+code points divided by the reference code-point count, with whitespace omitted.
+CER can exceed 1; it is blank for an empty reference with a nonempty prediction
+and zero when both are empty.
+`unordered_token_similarity` is the multiset token intersection divided by the
+larger token count; it distinguishes word recognition from reading order but
+is not W-NLS. Pages with fewer than 30 mandatory reference tokens also report
+`short_token_accuracy = 1 - edits/reference_tokens`, which can be negative
+when insertions exceed the reference length. `summary.json`
+reports unique-page overall and per-category micro W-NLS
+(`1 - sum(distance)/sum(denominator)`), macro W-NLS (mean of page scores),
+2,000-sample page-bootstrap 95% percentile intervals for each, and paired
+two-sided Wilcoxon signed-rank tests. It provides success-only scores and
+separately suffixed `failures_zero` scores and intervals. For the latter, each
+failure contributes zero to macro and contributes its mandatory reference
+token count to both micro distance and denominator; an empty reference uses
+one unit so a failed page cannot appear perfect. `length_summaries` separate
+short and longer reference pages; overall scores still include both.
+Pairwise tests use only pages successful for both engines. Zero
+differences are omitted from the test, ties use average ranks, and p-values
+are unadjusted for multiple comparisons. Intervals are unavailable for one
+page; tiny or non-random samples cannot support population-wide claims.
+The same page may belong to multiple categories but is counted only once
+overall. IDs, GT SHA-256, failed statuses and consistent engine coverage are
+checked, as are common `[THIS IS ...]`, `[Diagram ...]`, `(Hình vẽ: ...)`
+and `(Hình quẻ: ...)` description placeholders. Supply model IDs, annotation
+version and run provenance in manifest `metadata`; the report records that
+metadata, evaluation time, manifest hash and individual file hashes. These
+checks do not prove that the GT is correct or independently made.
+
+For repeated runs, list each run as a separate prediction key on every page,
+then add e.g. `"run_groups": {"claude": ["claude-run1", "claude-run2"]}`
+at the top level of the manifest. `run_variability` reports the mean and
+maximum per-page W-NLS range over pages successful in all runs, separately for
+text and full scores. Run groups do not merge runs into an engine score.
+
+### Ground-truth protocol
+
+Before any benchmark, agree on a written transcription policy and have a
+separate preparer and reviewer work directly from the original scan:
+
+1. Select the scan and assign one unique book/page ID and one GT file.
+2. Do not use any competing engine's output as the transcription seed.
+3. Transcribe only visible printed text, in agreed reading order.
+4. Preserve the printed language, characters, spelling and even printing errors.
+5. Do not invent text, image descriptions, diagrams or missing content.
+6. Represent table cells consistently in reading order.
+7. Represent contents entries as title and page number; omit dot leaders.
+8. Use consistent Markdown for headings and lists; escape literal syntax.
+9. Agree how to handle footnotes, headers and footers; mark optional blocks.
+10. Resolve uncertainty against the image and record it; use a qualified
+    Chinese reader to review Chinese pages.
+11. Independently review and adjudicate each page, record provenance, then
+    freeze GT files and their SHA-256 hashes before running engines.
+
+Sample pages with a recorded seed across multiple books; keep evaluation sets
+disjoint and identify pages by book plus page. Aim for at least five pages per
+stratum, while reporting insufficient strata explicitly. Run each engine at
+least twice in separate output locations with distinct run IDs and report
+variation; temperature zero reduces but does not guarantee determinism.
+Temperature zero is requested for all API OCR adapters; providers or models
+that do not support it will reject the request rather than silently fall back.
+GT independence, reference disagreement below one point and reproducibility
+require an actual human-reviewed experiment; they cannot be inferred from code.
+
+For the `test_sample\<book>\<category>\<file>.tif` layout, create a reproducible
+selection without changing the images:
+
+```powershell
+.\.venv\Scripts\python.exe -m ocr_pipeline.sample_pages .\test_sample `
+  --output .\evaluation-sample-plan.json --seed 20261208 --minimum 5 --random-count 11
+```
+
+The output file must not already exist. The plan combines case-only category
+name variants, identifies pages by book and filename, rejects conflicting
+copies, records image hashes and all category paths, and selects at least five
+unique pages per category when available. Deficits are reported in `shortfall`.
+The 11 random pages are selected uniformly from the remaining pages after
+the stratified selection, so the sets do not overlap; this is **not** an
+unconditional random sample of all pages or of all books. Folder labels and
+distinct spellings are not semantically adjudicated. Review labels, image
+identity and representativeness before using the plan to make GT or benchmarks.
+Local `test_sample_batch_*` OCR output directories are ignored by Git; the
+sample plan and evaluation manifests are not ignored.
 
 ## Batch folder layout
 
@@ -294,7 +464,78 @@ OCR outputs, not the corrected Markdown produced by Step 4.1.
 Step 4.1 copies the original TXT alongside its corrected Markdown; it does not
 apply spell checking to that TXT.
 External vision adapters are also prompted to mark visually evident structure;
-their interpretation remains dependent on the provider.
+their interpretation remains dependent on the provider. They receive one
+shared OCR-only prompt requesting multilingual transcription, heading levels,
+reading order, numbered lists and Markdown tables without translation,
+proofreading or commentary. Their returned Markdown is saved without the
+local heading/label heuristics. API calls send the scan to the selected
+provider; review its data and billing policies before use.
+
+The OCR-only request is a target, not a guarantee of complete or accurate
+transcription. API models receive the shared instruction, but their output
+is not independently checked against the scan. Local models have different
+language and layout capabilities; no currently provided adapter guarantees
+all languages, exact reading order, heading levels, symbols, and tables on
+every scan. Compare the Markdown with the original image, particularly for
+multicolumn pages, sparse text, formulas, and complex tables.
+
+For mixed Vietnamese, Chinese, English, French and Russian, select `auto` for
+an API model or for the local multilingual layout adapter:
+
+```powershell
+.\.venv\Scripts\python.exe -m ocr_pipeline ocr-document `
+  --batch "F:\ocr\batch01" --document-id "B0012-01-01" `
+  --model multilingual --language auto `
+  --output "F:\ocr\batch01\work\step-4-ocr-multilingual\B0012-01-01"
+```
+
+Local models otherwise share the default output folder
+`<batch>\work\step-4-ocr\<document-id>` and reruns may overwrite results.
+Use a distinct `--output` for each model or run, and pass that folder as
+`--ocr-output` to later steps.
+
+This adapter uses Tesseract's word recognition plus Paddle's layout and table
+cell geometry. Table text is taken from Tesseract, not Paddle's recognized
+words. Both engines use the original unrotated page so their coordinates
+align. It fails a page if table structure or word-to-cell mapping cannot be
+established safely. Headings are estimated from layout, with the first detected
+heading rendered as level 1 and later headings as level 2; deeper hierarchy
+cannot be inferred reliably. A line containing both table text and text outside
+the table normally fails the page. A trailing word on the last table line is
+preserved after the table when its position and order are unambiguous. Inspect
+errors and raw results rather than assuming every table scan will be processed
+successfully.
+
+Tesseract `auto` loads `vie+eng+fra+rus+chi_sim+chi_tra`; install all six
+traineddata files. It is a combined language model, not automatic detection,
+and results can be less accurate than selecting a single language. Use
+`--model tesseract --language auto` for Tesseract alone, which does **not**
+reconstruct tables or reliably infer heading hierarchy. VietOCR still accepts
+only `vi` and `vi+zh-Hant`; it is not a Russian or general multilingual
+recognizer, and its layout-only Paddle pass does not reconstruct Markdown
+tables from VietOCR text.
+
+For local table reconstruction using Paddle's own OCR rather than VietOCR,
+install the `layout` extra and run:
+
+```powershell
+.\.venv\Scripts\python.exe -m ocr_pipeline ocr-document `
+  --batch "F:\ocr\batch01" --document-id "B0012-01-01" `
+  --model paddle --language vi `
+  --output "F:\ocr\batch01\work\step-4-ocr-paddle\B0012-01-01"
+```
+
+Paddle supports `vi`, `en`, `fr`, and `zh-Hant` as separate profiles, not an
+all-language profile. HTML tables recognized by Paddle are converted to
+Markdown; a missing header becomes an empty Markdown header. Merged cells
+cannot be represented faithfully in a pipe table, so they cause an explicit
+page failure rather than silently dropping the span. Table-cell characters
+that have Markdown or HTML meaning are escaped as literal text. Unexpected
+text outside the table cells causes a page failure instead of being discarded.
+Layout and heading levels
+are model estimates, not guaranteed fidelity. OCR may miss or misread text;
+review outputs against the scans. Step 4.1 is optional and should be skipped
+when the goal is OCR only.
 
 Step 4 logs each page's status and elapsed time as it completes. The same
 `duration_seconds` value is stored per page in `ocr-report.json`, including
@@ -529,8 +770,9 @@ Engine-specific tuning:
   paragraph numbers.
 - VietOCR uses its `vgg_transformer` model for Vietnamese line recognition;
   mixed mode sends Traditional Chinese lines to Tesseract `chi_tra`.
-- PaddleOCR PP-StructureV3 provides layout and geometry only. Its text
-  transcription is discarded so the final Markdown comes from VietOCR.
+- In the `vietocr` profile, PaddleOCR PP-StructureV3 provides layout and
+  geometry only; its text is discarded. In the separate `paddle` profile,
+  Paddle performs both transcription and layout/table recognition.
 
 The page-37 trial favored the VietOCR/Tesseract combination for mixed
 Vietnamese and Traditional Chinese. PaddleOCR remains in the pipeline only

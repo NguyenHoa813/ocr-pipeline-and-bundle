@@ -61,6 +61,7 @@ class PageOCRContent:
     markdown: str
     regions: list[LayoutRegion]
     plain_text: str | None = None
+    markdown_is_final: bool = False
 
 
 class OCRModelAdapter(Protocol):
@@ -122,6 +123,14 @@ def load_ocr_adapter(model_name: str, **options: object) -> OCRModelAdapter:
         "tesseract": (
             "ocr_pipeline.adapters.tesseract_ocr",
             "TesseractOCRAdapter",
+        ),
+        "paddle": (
+            "ocr_pipeline.adapters.paddle_ocr",
+            "PaddleOCRAdapter",
+        ),
+        "multilingual": (
+            "ocr_pipeline.adapters.multilingual_layout",
+            "MultilingualLayoutAdapter",
         ),
         "vietocr": (
             "ocr_pipeline.adapters.vietocr_layout",
@@ -597,7 +606,10 @@ def write_document_ocr(
             markdown = ""
             regions: list[LayoutRegion] = []
         else:
-            markdown = format_ocr_markdown(content.markdown, content.regions)
+            markdown = (
+                content.markdown if content.markdown_is_final
+                else format_ocr_markdown(content.markdown, content.regions)
+            )
             regions = content.regions
         page_stem = f"page-{page.page_number:05d}"
         (pages_folder / f"{page_stem}.md").write_text(

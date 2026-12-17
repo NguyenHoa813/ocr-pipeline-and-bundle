@@ -14,8 +14,10 @@ from PIL import Image
 from ocr_pipeline.api_retry import APIRequestPolicy
 from ocr_pipeline.adapters.tesseract_ocr import (
     TesseractOCRAdapter,
+    _LANGUAGES,
     _normalize_tesseract_result,
 )
+from ocr_pipeline.adapters.external_ocr import SUPPORTED_LANGUAGES, transcription_prompt
 from ocr_pipeline.adapters.gemini_ocr import GeminiOCRAdapter
 from ocr_pipeline.adapters.openai_ocr import OpenAIOCRAdapter
 from ocr_pipeline.adapters.claude_ocr import ClaudeOCRAdapter
@@ -36,6 +38,16 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
         sleep_patcher = patch("ocr_pipeline.api_retry.time.sleep")
         sleep_patcher.start()
         self.addCleanup(sleep_patcher.stop)
+
+    def test_multilingual_prompt_and_local_language_mapping(self) -> None:
+        self.assertTrue({"auto", "ru", "zh-Hans", "zh-Hant"} <= SUPPORTED_LANGUAGES)
+        prompt = transcription_prompt("auto")
+        for requirement in ("Vietnamese", "Russian", "Traditional Chinese", "Markdown",
+                            "row and column order", "Do not analyze", "proofread"):
+            self.assertIn(requirement, prompt)
+        self.assertEqual(_LANGUAGES["auto"], "vie+eng+fra+rus+chi_sim+chi_tra")
+        self.assertEqual(_LANGUAGES["ru"], "rus")
+        self.assertEqual(_LANGUAGES["zh-Hans"], "chi_sim")
 
     def test_deepseek_needs_environment_key(self) -> None:
         with patch.dict("os.environ", {}, clear=True):
@@ -72,11 +84,13 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
                 content, raw = adapter.recognize(page)
                 self.assertEqual(page.read_bytes(), original)
         self.assertEqual(content.markdown, "乾。元亨利貞。")
+        self.assertTrue(content.markdown_is_final)
         self.assertEqual(content.regions, [])
         self.assertEqual(str(calls[0].url), "https://api.deepseek.com/anthropic/v1/messages")
         self.assertEqual(calls[0].headers["x-api-key"], "test-key")
         request = json.loads(calls[0].content)
         self.assertEqual(request["model"], "deepseek-flash")
+        self.assertEqual(request["temperature"], 0)
         image = request["messages"][0]["content"][0]
         self.assertEqual(image["source"]["media_type"], "image/png")
         self.assertEqual(
@@ -163,8 +177,10 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
             content, response = adapter.recognize(page)
             self.assertEqual(page.read_bytes(), original)
         self.assertEqual(content.markdown, "乾。元亨利貞。")
+        self.assertTrue(content.markdown_is_final)
         self.assertEqual(content.regions, [])
         self.assertEqual(calls[0]["max_tokens"], 8192)
+        self.assertEqual(calls[0]["temperature"], 0)
         image = calls[0]["messages"][0]["content"][0]
         self.assertEqual(image["type"], "image")
         self.assertEqual(image["source"]["media_type"], "image/png")
@@ -239,8 +255,10 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
             content, response = adapter.recognize(page)
             self.assertEqual(page.read_bytes(), original)
         self.assertEqual(content.markdown, "乾。元亨利貞。")
+        self.assertTrue(content.markdown_is_final)
         self.assertEqual(content.regions, [])
         self.assertFalse(calls[0]["store"])
+        self.assertEqual(calls[0]["temperature"], 0)
         image = calls[0]["input"][0]["content"][1]
         self.assertEqual(image["type"], "input_image")
         self.assertEqual(image["detail"], "high")
@@ -326,6 +344,7 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
             content, response = adapter.recognize(page)
             self.assertEqual(page.read_bytes(), original)
         self.assertEqual(content.markdown, "乾。元亨利貞。")
+        self.assertTrue(content.markdown_is_final)
         self.assertEqual(content.regions, [])
         image_part = calls[0]["contents"][1]
         self.assertEqual(image_part["mime_type"], "image/png")
@@ -392,6 +411,25 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
         )
         self.assertEqual(content.regions[0].bbox, [0.1, 0.1, 0.7, 0.2])
 
+    def test_tesseract_retains_low_confidence_symbols_and_line_hyphens(self) -> None:
+        content = _normalize_tesseract_result(
+            {
+                "text": ["co-", "operate", "::", "±"],
+                "left": [10, 10, 55, 75],
+                "top": [10, 30, 30, 30],
+                "width": [20, 40, 10, 10],
+                "height": [10, 10, 10, 10],
+                "block_num": [1, 1, 1, 1],
+                "par_num": [1, 1, 1, 1],
+                "line_num": [1, 2, 2, 2],
+                "conf": ["90", "90", "1", "1"],
+            },
+            image_width=100, image_height=100, language="en",
+        )
+        self.assertIn("co-\noperate", content.markdown)
+        self.assertIn("::", content.markdown)
+        self.assertIn("±", content.markdown)
+
     def test_vietocr_groups_tesseract_words_into_lines(self) -> None:
         lines = _line_boxes(
             {
@@ -435,19 +473,20 @@ class AlternativeOCRAdapterTests(unittest.TestCase):
         with patch.object(
             VietOCRAdapter, "_load_page", return_value=(Image.new("L", (100, 100)), {})
         ):
-            for prediction, probability, expected_source in (
-                ("Xin", None, "vietocr"),
-                ("!!!", 0.99, "tesseract-fallback"),
+            for prediction, probability, expected_source, expected_text, expected_confidence in (
+                ("Xin", None, "vietocr", "Xin", None),
+                ("!!!", 0.99, "vietocr", "!!!", 0.99),
+                ("", None, "tesseract-fallback", "Xin", None),
             ):
                 with self.subTest(source=expected_source):
                     setattr(adapter, "_predictor", SimpleNamespace(
                         predict=lambda *args, **kwargs: (prediction, probability),
                     ))
                     content, raw = adapter.recognize(Path("unused.tif"))
-                    self.assertEqual(content.markdown, "Xin")
+                    self.assertEqual(content.markdown, expected_text)
                     assert isinstance(raw, dict)
                     self.assertEqual(raw["lines"][0]["source"], expected_source)
-                    self.assertIsNone(raw["lines"][0]["confidence"])
+                    self.assertEqual(raw["lines"][0]["confidence"], expected_confidence)
 
     def test_tesseract_adapter_runs_through_the_model_loader(self) -> None:
         tesseract_module = ModuleType("pytesseract")
